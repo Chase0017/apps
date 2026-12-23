@@ -63,7 +63,7 @@ mgu.run({
                 D.draw(cv, snap, {
                     us: u.sp, tempF: u.tf, psi: u.ps, slots: sl, box: gt3.palette(settings.get('boxColour')),
                     tyreWarn: num('tyreWarn', 54), tyreHot: num('tyreHot', 66),
-                    tyreLow: num('tyreLow', 3), tyreOver: num('tyreOver', 3), tyreOverRed: num('tyreOverRed', 5),
+                    tyreUnder: num('tyreUnder', 4), tyreUnderRed: num('tyreUnderRed', 5), tyreOver: num('tyreOver', 3), tyreOverRed: num('tyreOverRed', 5),
                     frame: (c, badges) => G.frame(c, ctx.theme(), [], -1, badges),
                     why: (k) => tel.why(k),
                     target: (c, x, y, w, h) => { if (c.target) c.target(x, y, w, h, () => { tel.resetPeaks(); kick(); }, 'peaks', 5); },

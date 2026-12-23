@@ -167,7 +167,7 @@
  * "off" the alpha of an unlit light (0.14).
  * Text "warnFlash": false: no flash over the warning limit (a tile that turns red itself). Coolant also has a yellow
  * caution level under the warning ("cautionCoolant"), steady in the "caution" role. Text "offRed": true: shift red
- * while the engine is off. An oil / coolant readout is blue until up to temp (oil 80 C, coolant 70 C; WARM_TEMP);
+ * while the engine is off. An oil / coolant readout is blue until up to temp (oil 170 F / 76.7 C, coolant 70 C; WARM_TEMP);
  * "coldBlue": false keeps its own colour. "tempTag": "oil" / "coolant": the text shows only while that reading is cold (blue),
  * over its caution (yellow; oil: 10 C under its warning) or over its warning (flashing red); otherwise nothing.
  * Text "colorBy": "verdict" colours it by the last shift's grade. Text "near": ["speed" | "rpm", i] turns it
@@ -277,8 +277,9 @@ const WARN = { oil: 'warnOil', coolant: 'warnCoolant', boost: 'warnBoost' };
 /** a first, yellow level under the warning: steady in the theme's "caution" colour (C) */
 const CAUTION = { coolant: 'cautionCoolant' };
 const WARN_FLASH_MS = 300;
-/** up to temp (C): an oil / coolant readout under this is blue (oil matches the cold guard's 80 C) */
-const WARM_TEMP = { oil: 80, coolant: 70 };
+/** up to temp (C): an oil / coolant readout under this is blue. Oil 170 F in every app (Chase, Dec 23 2026); the shift
+ *  point's cold guard keeps its own 80 C (shift_score.js) */
+const WARM_TEMP = { oil: (170 - 32) / 1.8, coolant: 70 };
 // a tile's bar (the Dyno theme's "tiles") per sensor (sensors.js id): the raw reading (hud _raw) between min and
 // max, "z" for a zoned bar (blue, dark blue, red past u_at); a sensor not here has no bar. rpm runs to the bar max.
 const TILE_BAR = {
@@ -1290,7 +1291,7 @@ class HudApp {
         const sp = this.score.shiftPoint(d.oil);
         const rpm = isNum(this.rpmF) ? this.rpmF : d.rpm;
         sp.now = isNum(rpm) && rpm >= sp.rpm;
-        sp.oilCold = isNum(d.oil) && d.oil < 80;
+        sp.oilCold = isNum(d.oil) && d.oil < WARM_TEMP.oil;
         return sp;
     }
 
@@ -1562,7 +1563,7 @@ class HudApp {
             case 'runBest': { const v = this.runs.best[sp ? 'us' : 'metric']; return v > 0 ? v.toFixed(2) : '-.--'; }
             case 'runState': return this.runs.word();
             case 'runLabel': return sp ? '0-60 MPH' : '0-100 KM/H';
-            case 'warm': { const o = this._raw('oil'); return isNum(o) ? (o < 80 ? 'WARMING UP' : 'ENGINE WARM') : ''; }
+            case 'warm': { const o = this._raw('oil'); return isNum(o) ? (o < WARM_TEMP.oil ? 'WARMING UP' : 'ENGINE WARM') : ''; }
             case 'speed': { const v = this._raw('speed'); return fix(isNum(v) ? (sp ? v * 0.621371 : v) : v, 0); }
             case 'u:speed': return sp ? 'MPH' : 'KM/H';
             case 'oil': case 'coolant': { const v = this._raw(tok); return fix(isNum(v) ? (tf ? v * 9 / 5 + 32 : v) : v, 0); }
@@ -1615,7 +1616,7 @@ class HudApp {
             case 'shiftPrompt': return this._shift().now ? 'SHIFT' : '';
             case 'coldNote': {
                 const sp = this._shift();
-                if (!sp.oilCold) return '';
+                if (!sp.oilCold && !sp.cold) return '';      // the guard's limit is shown for as long as it holds
                 return sp.cold ? 'COLD · LIMIT ' + sp.rpm : 'OIL COLD · GO EASY';
             }
             case 'gearnum': {

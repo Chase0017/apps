@@ -61,7 +61,7 @@ bottom. `shared/visible.js` holds those areas and warns about any widget under o
 - Big shift lights in two rows under BMW's turn arrows, clear until they light. Same Shift & alerts settings as Apex
   (Row, Bar or Off; the same spot with or without the camera).
 - **OIL** and **WATER** tags inside the top of BMW's own temperature gauge (right of the tachometer), shown only
-  when something needs a look: blue until warm (oil 80 °C, coolant 70 °C), yellow over the caution (coolant: its
+  when something needs a look: blue until warm (oil 170 °F / 77 °C, coolant 70 °C), yellow over the caution (coolant: its
   setting; oil: 10 °C under its warning), flashing red over the warning. Hidden in between.
 - The gear (no box) beside BMW's gear slot, under its drive mode name (BMW blanks its own while a theme is up).
 - Placed from photos of the stock cluster; BMW moves things in other drive modes.

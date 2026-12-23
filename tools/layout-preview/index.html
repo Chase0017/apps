@@ -134,7 +134,7 @@ function text(x, y, w, h, s, f, col, align, xoff, held) {
 const SLOT = { speed: ['SPEED', 'MPH', '', '47'], rpm: ['RPM', '', '', null], fuel: ['FUEL', '%', '', '62'],
   boost: ['BOOST', 'PSI', '', '14.2'], coolant: ['COOLANT', '°F', '°', '199'], oil: ['OIL', '°F', '°', '221'],
   oilP: ['OIL PRESS', 'PSI', '', '58'], afr: ['AFR', '', '', '14.7'], intake: ['INTAKE', '°F', '°', '97'], torque: ['TORQUE', 'LB-FT', '', '312'], timing: ['TIMING', 'BTDC', '°', '18.5'] };
-const COLD_F = { oil: '122', coolant: '131' };   // 50 C / 55 C, under hud.js WARM_TEMP (oil 80, coolant 70)
+const COLD_F = { oil: '122', coolant: '131' };   // 50 C / 55 C, under hud.js WARM_TEMP (oil 76.7, coolant 70)
 /** as hud.js _underTemp: the text shows oil / coolant ({{oil}}, {{coolant}} or a slot set to them) and "Cold engine" is on */
 function underTemp(w, slots) {
   if (!$('cold').checked || w.coldBlue === false) return false;

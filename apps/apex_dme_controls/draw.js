@@ -16,6 +16,7 @@
 const gt3 = require('./gt3ui');
 const { txt, fit, tw, up } = gt3;
 
+const OIL_WARM = (170 - 32) / 1.8;     // C: oil is blue under 170 F, as in every Apex app
 const TOP = 50;
 const COLS = [[16, 590], [622, 472], [1110, 474]];
 
@@ -109,9 +110,9 @@ function coolBox(cv, P, v, opt, act, bottom) {
     if (can) cv.target(bx, by, bw, bh, () => act.cooling(!on), 'cooling', 4);
     // coolant, oil, engine speed
     const tw3 = (bw - 16) / 3, ty = by + bh + 14, th = 92;
-    const col = (c, warm, hot) => (typeof c !== 'number' ? P.text : c >= hot ? P.hot : c >= warm ? P.warm : c < 70 ? P.cold : P.text);
+    const col = (c, warm, hot, cold) => (typeof c !== 'number' ? P.text : c >= hot ? P.hot : c >= warm ? P.warm : c < cold ? P.cold : P.text);
     const held = opt.held || {};
-    [['COOLANT', T(opt.coolant, opt.tempF), col(opt.coolant, 108, 115), held.coolant], ['OIL', T(opt.oil, opt.tempF), col(opt.oil, 130, 140), held.oil],
+    [['COOLANT', T(opt.coolant, opt.tempF), col(opt.coolant, 108, 115, 70), held.coolant], ['OIL', T(opt.oil, opt.tempF), col(opt.oil, 130, 140, OIL_WARM), held.oil],
         ['RPM', typeof opt.rpm === 'number' ? String(Math.round(opt.rpm / 10) * 10) : '--', P.text, held.rpm]].forEach((t, i) => {
         const tx = bx + i * (tw3 + 8);
         cv.roundRect(tx, ty, tw3, th, 4, P.box);
@@ -189,9 +190,9 @@ function mgfPage(cv, P, v, opt, act, bottom) {
     label(cv, P, x + 12, y, w - 24, 'Radiator flap', readOr(m.radFlap, (n) => ['OEM · car decides', 'closed', 'open'][n]));
     group(cv, P, x + 12, y + 12, w - 24, bh, FLAPS, m.radFlap, sendingOf(m, 'radFlap'), can, (n) => act.mgf('radFlap', n), 'radFlap', 34);
     y += bh + 44;
-    const held = opt.held || {}, col = (c, warm, hot) => (typeof c !== 'number' ? P.text : c >= hot ? P.hot : c >= warm ? P.warm : c < 70 ? P.cold : P.text);
+    const held = opt.held || {}, col = (c, warm, hot, cold) => (typeof c !== 'number' ? P.text : c >= hot ? P.hot : c >= warm ? P.warm : c < cold ? P.cold : P.text);
     const t3 = (w - 24 - 16) / 3;
-    [['COOLANT', T(opt.coolant, opt.tempF), col(opt.coolant, 108, 115), held.coolant], ['OIL', T(opt.oil, opt.tempF), col(opt.oil, 130, 140), held.oil],
+    [['COOLANT', T(opt.coolant, opt.tempF), col(opt.coolant, 108, 115, 70), held.coolant], ['OIL', T(opt.oil, opt.tempF), col(opt.oil, 130, 140, OIL_WARM), held.oil],
         ['RPM', typeof opt.rpm === 'number' ? String(Math.round(opt.rpm / 10) * 10) : '--', P.text, held.rpm]].forEach((t, i) => {
         const bx = x + 12 + i * (t3 + 8);
         txt(cv, t[0], bx + 2, y + 18, 16, P.dim);

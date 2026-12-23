@@ -1,6 +1,6 @@
 """Apex Cluster / Apex HUD icons: a chevron (the apex) built from shift lights, green at the base to blue at the tip.
 
-    python tools/make_icons.py <repo root> <out dir>   then copy cluster.png / hud.png / telemetry.png / dme.png to each app's icon.png (needs Pillow)
+    python tools/make_icons.py <repo root> <out dir>   then copy cluster.png / hud.png / telemetry.png / dme.png / lights.png to each app's icon.png (needs Pillow)
 """
 import sys, os
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -132,10 +132,30 @@ def dme():
     return img.resize((140, 140), Image.LANCZOS)
 
 
+def lights():
+    """Apex Light Controls: a headlight from the side, its beam in ice blue, on the dark slab."""
+    img = Image.new('RGBA', (N, N), (0, 0, 0, 0))
+    shadow = Image.new('RGBA', img.size, (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).rounded_rectangle([10 * S, 16 * S, 130 * S, 132 * S], 26 * S, fill=(0, 0, 0, 150))
+    img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(5 * S)))
+    slab(ImageDraw.Draw(img), [8 * S, 10 * S, 132 * S, 128 * S], 26 * S, (16, 19, 24, 255), (233, 242, 255, 255))
+    lay = Image.new('RGBA', img.size, (0, 0, 0, 0)); ld = ImageDraw.Draw(lay)
+    for i, y in enumerate([44, 60, 76, 92]):
+        ld.line([(24 * S, (y + 4) * S), (60 * S, y * S)], fill=(120, 180, 255, 255), width=int(6 * S))
+    glow(img, lay, 4 * S)
+    d = ImageDraw.Draw(img)
+    # the lamp: flat at the lens, round at the back
+    d.pieslice([36 * S, 36 * S, 112 * S, 102 * S], -90, 90, fill=(233, 242, 255, 255))
+    d.pieslice([44 * S, 42 * S, 106 * S, 96 * S], -90, 90, fill=(40, 45, 54, 255))
+    d.rectangle([69 * S, 36 * S, 75 * S, 102 * S], fill=(233, 242, 255, 255))
+    return img.resize((140, 140), Image.LANCZOS)
+
+
+lights().save(os.path.join(OUT, 'lights.png'))
 cluster().save(os.path.join(OUT, 'cluster.png')); hud().save(os.path.join(OUT, 'hud.png')); telemetry().save(os.path.join(OUT, 'telemetry.png')); dme().save(os.path.join(OUT, 'dme.png'))
 # a side-by-side on dark and light, to look at
 sheet = Image.new('RGBA', (1200, 170), (20, 20, 20, 255))
 ImageDraw.Draw(sheet).rectangle([600, 0, 1200, 170], fill=(235, 238, 242, 255))
-for i, n in enumerate(['cluster', 'hud', 'telemetry', 'dme', 'cluster', 'hud', 'telemetry', 'dme']):
+for i, n in enumerate(['cluster', 'hud', 'dme', 'lights', 'cluster', 'hud', 'dme', 'lights']):
     sheet.alpha_composite(Image.open(os.path.join(OUT, n + '.png')), (10 + i * 150, 15))
 sheet.save(os.path.join(OUT, 'sheet.png'))

@@ -152,9 +152,9 @@ class Setup {
         const tgt = t && snap.tyres.FL.target > 0 && snap.tyres.RL.target > 0
             ? 'target ' + (u.ps ? Math.round(snap.tyres.FL.target * 14.5038) + ' / ' + Math.round(snap.tyres.RL.target * 14.5038) + ' psi' : snap.tyres.FL.target.toFixed(1) + ' / ' + snap.tyres.RL.target.toFixed(1) + ' bar')
             : 'against the car\'s target';
-        y = gt3.section(cv, P, rx, 50, w, 30 + 3 * 70, 'Tyre pressure', tgt);
+        y = gt3.section(cv, P, rx, 50, w, 30 + 4 * 70, 'Tyre pressure', tgt);
         const psi = (v) => (u.ps ? v + ' psi' : (v / 14.5038).toFixed(2) + ' bar');
-        [['Low (blue) under target', 'tyreLow', ''], ['High (yellow) over target', 'tyreOver', 'Warm tyres gain a few psi'], ['High (red) over target', 'tyreOverRed', '']].forEach(([n, k, sub], i) => {
+        [['Low (yellow) from, under target', 'tyreUnder', ''], ['Low (red) past, under target', 'tyreUnderRed', ''], ['High (yellow) over target', 'tyreOver', 'Warm tyres gain a few psi'], ['High (red) over target', 'tyreOverRed', '']].forEach(([n, k, sub], i) => {
             const cy = gt3.row(cv, P, rx, y, w, 70, n, sub || null, i === 0);
             gt3.stepSetting(cv, P, rx + w - 14, cy, this.item(k), this.get(k), (v) => this.set(k, v), psi);
             y += 70;

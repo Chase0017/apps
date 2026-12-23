@@ -1,0 +1,238 @@
+{
+ "id": "apex_light_controls",
+ "title": "Apex Light Controls",
+ "description": "Off-road and show use only, car in Park: a headlight strobe, Ghost mode (front headlights dark for up to 10 minutes) and one button back to normal. Shifting out of Park hands the lights back to the car. Also searches the car's own signal list for iDrive settings",
+ "version": "0.1.0",
+ "vendor": "custom",
+ "loggingId": "OAL1",
+ "iconGlyph": "LT",
+ "shared": [
+  "gt3ui.js",
+  "sun.js",
+  "tz.js",
+  "night.js"
+ ],
+ "signals": {
+  "de.bmw.infotainment.vehicle.Vehicle2": {
+   "statusCarSpeed2": "rs"
+  },
+  "de.bmw.infrastructure.VehicleInformation": {
+   "statusGearboxDrive": "s",
+   "DataPowerTrain2": "s"
+  },
+  "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
+   "_instances": "SystemFunctionsInternalTasuInst1",
+   "_methods": [
+    "sendTasuRequest"
+   ],
+   "_broadcasts": [
+    "sendTasuResponse"
+   ]
+  }
+ },
+ "screens": [
+  {
+   "name": "MAIN",
+   "kind": "canvas",
+   "title": "Apex Light Controls",
+   "buttons": [
+    [
+     "BTN_SETTINGS",
+     "Settings"
+    ]
+   ]
+  }
+ ],
+ "settings": [
+  {
+   "key": "strobePattern",
+   "label": "Strobe pattern",
+   "type": "choice",
+   "default": "both",
+   "options": [
+    [
+     "both",
+     "Both sides together"
+    ],
+    [
+     "alternate",
+     "Left and right in turn"
+    ]
+   ]
+  },
+  {
+   "key": "strobeRate",
+   "label": "Strobe speed",
+   "type": "choice",
+   "default": "normal",
+   "options": [
+    [
+     "slow",
+     "Slow"
+    ],
+    [
+     "normal",
+     "Normal"
+    ],
+    [
+     "fast",
+     "Fast"
+    ]
+   ]
+  },
+  {
+   "key": "boxColour",
+   "label": "Box colour",
+   "type": "choice",
+   "default": "white",
+   "options": [
+    [
+     "white",
+     "White"
+    ],
+    [
+     "silver",
+     "Silver"
+    ],
+    [
+     "yellow",
+     "Yellow"
+    ],
+    [
+     "orange",
+     "Orange"
+    ],
+    [
+     "red",
+     "Red"
+    ],
+    [
+     "mblue",
+     "M blue"
+    ],
+    [
+     "green",
+     "Green"
+    ],
+    [
+     "bronze",
+     "Bronze"
+    ],
+    [
+     "lilac",
+     "Lilac"
+    ],
+    [
+     "violet",
+     "Violet"
+    ],
+    [
+     "mint",
+     "Mint"
+    ],
+    [
+     "iceblue",
+     "Ice blue"
+    ],
+    [
+     "pink",
+     "Pink"
+    ]
+   ]
+  },
+  {
+   "key": "pageDim",
+   "label": "Night dimming (this screen)",
+   "type": "choice",
+   "default": "auto",
+   "options": [
+    [
+     "auto",
+     "Auto (dimmer after sunset)"
+    ],
+    [
+     "on",
+     "On (always dimmer)"
+    ],
+    [
+     "off",
+     "Off"
+    ]
+   ]
+  },
+  {
+   "key": "timeZone",
+   "label": "Time zone (sunset)",
+   "type": "number",
+   "default": 10004,
+   "steps": [
+    10001,
+    10002,
+    10003,
+    10004,
+    10005,
+    10006,
+    10007,
+    10008,
+    10009,
+    10011,
+    10012,
+    10013,
+    -720,
+    -690,
+    -660,
+    -630,
+    -600,
+    -570,
+    -540,
+    -510,
+    -480,
+    -450,
+    -420,
+    -390,
+    -360,
+    -330,
+    -300,
+    -270,
+    -240,
+    -210,
+    -180,
+    -150,
+    -120,
+    -90,
+    -60,
+    -30,
+    0,
+    30,
+    60,
+    90,
+    120,
+    150,
+    180,
+    210,
+    240,
+    270,
+    300,
+    330,
+    360,
+    390,
+    420,
+    450,
+    480,
+    510,
+    540,
+    570,
+    600,
+    630,
+    660,
+    690,
+    720,
+    750,
+    780,
+    810,
+    840
+   ]
+  }
+ ],
+ "config": {}
+}

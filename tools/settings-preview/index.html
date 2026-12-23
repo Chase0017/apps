@@ -19,7 +19,7 @@
      from kit/runtime/fonts) with the car's settings schemas from each app.json. Taps work: click the page.
      Serve the repo root and open /tools/settings-preview/. -->
 <div class="bar">
-  <button data-app="cluster_themes" class="on">Apex Cluster</button><button data-app="idrive_hud_widgets">Apex HUD</button><button data-app="apex_telemetry">Apex Telemetry</button><button data-app="apex_dme_controls">Apex DME Controls</button>
+  <button data-app="cluster_themes" class="on">Apex Cluster</button><button data-app="idrive_hud_widgets">Apex HUD</button><button data-app="apex_telemetry">Apex Telemetry</button><button data-app="apex_dme_controls">Apex DME Controls</button><button data-app="apex_light_controls">Apex Light Controls</button>
   <button id="setupBtn" style="display:none">Settings tab</button>
   <span id="info" style="color:#888"></span>
 </div>
@@ -182,6 +182,37 @@ async function start() {
     $('setupBtn').style.display = '';
     $('setupBtn').onclick = () => ctx.clicks.BTN_SETTINGS();
     window.dmeDraw = () => draw();
+  } else if (app === 'apex_light_controls') {
+    // a pretend X3: FLM01 headlight units and the body controller's light functions; window.CAR = { speed, stage }, window.LAMPS = 'none' for no answer
+    const A = '/apps/apex_light_controls/';
+    for (const f of ['main.js', 'strobe.js', 'lamps.js', 'finder.js', 'draw.js', 'setup.js']) await src(A + f);
+    window.LCAR = window.LCAR || { speed: 0, stage: 'P' }; window.SENT = [];
+    class FakeCar { data() { return Object.assign({}, window.LCAR); } stale() { return false; } }
+    const LIT = [100, 75, 50, 60, 0, 0, 30, 90].concat(Array(16).fill(0)), ch = window.CH = { 0x43: LIT.slice(), 0x44: LIT.slice() };
+    class FakeDiag { constructor() { this.available = true; } async init() { return this; } on() {} removeListener() {}
+      async physical(a, sid, d) {
+        window.SENT.push([a, sid].concat(d).map((b) => b.toString(16).toUpperCase().padStart(2, '0')).join(' '));
+        await new Promise((r) => setTimeout(r, 60));
+        if (window.LAMPS === 'none') return [0x7F, sid, 0x31];
+        if (sid === 0x10) return [0x50, d[0]];
+        if (sid === 0x3E) return [0x7E, 0];
+        if (ch[a] && sid === 0x22 && d[1] === 0x67) return [0x62, 0xD6, 0x67].concat(ch[a]);
+        if (ch[a] && sid === 0x31 && d[1] === 0x30) { ch[a] = d.slice(3); return [0x71, 1, 0x30, 0]; }
+        if (a === 0x40 && d[0] === 0xD5) return sid === 0x22 ? [0x62, 0xD5, 0x42].concat(Array(19).fill(0)) : [0x6E, 0xD5, 0x42];
+        return [0x7F, sid, 0x31];
+      } }
+    class Emitter { constructor() { this.f = {}; } on(e, f) { (this.f[e] = this.f[e] || []).push(f); return this; } emit(e, v) { (this.f[e] || []).forEach((f) => f(v)); } }
+    // made-up names, to see the finder's page (window.CATALOG = null: the list can't be read)
+    if (window.CATALOG === undefined) window.CATALOG = { instanceIDs: { 'de.bmw.preview.MadeUpSound': { 1: 7 } }, enums: { MadeUpSoundEnum: { SPORTY: 1, DRIVING_MODE: 2, REDUCED: 3 } }, interfaces: {
+      'de.bmw.preview.MadeUpSound': { fields: Object.assign({ exhaustSoundSetting: { getter: 1, setter: 2, notifier: 3, type: 'MadeUpSoundEnum' } }, ...Array.from({ length: 11 }, (_, i) => ({ ['engineSoundExample' + i]: { getter: 9 + i } }))) },
+      'de.bmw.preview.MadeUpLight': { fields: { daytimeDrivingLight: { getter: 1, setter: 2 } } } } };
+    const fsMod = { readFileSync() { throw new Error('none'); }, writeFileSync() {}, readFile: (p, e, cb) => (window.CATALOG ? cb(null, JSON.stringify(window.CATALOG)) : cb({ code: 'EACCES' })) };
+    ctx.ownSettings = (fn) => { ctx.clicks.BTN_SETTINGS = fn; };
+    ctx.openSettingsList = () => alert('BMW list');
+    loader({ './kit/mgu': { run(impl) { impl.start(ctx); } }, './kit/gauges': gauges, './kit/themes': '/kit/runtime/themes.js', './kit/car': FakeCar, './kit/diag': { Diag: FakeDiag }, fs: fsMod, path: { join: (...p) => p.join('/') }, events: Emitter,
+      './gt3ui': '/shared/gt3ui.js', './tz': '/shared/tz.js', './night': '/shared/night.js', './sun': '/shared/sun.js', './strobe': A + 'strobe.js', './lamps': A + 'lamps.js', './finder': A + 'finder.js', './draw': A + 'draw.js', './setup': A + 'setup.js', './main': A + 'main.js' })('./main');
+    $('setupBtn').style.display = '';
+    $('setupBtn').onclick = () => { ctx.clicks.BTN_SETTINGS(); draw(); };
   } else if (app === 'apex_telemetry') {
     const req = loader({ './gt3ui': '/shared/gt3ui.js', './draw': '/apps/apex_telemetry/draw.js', './setup': '/apps/apex_telemetry/setup.js', './tz': '/shared/tz.js' });
     const D = req('./draw'), Setup = req('./setup');
@@ -204,7 +235,7 @@ async function start() {
       const sl = [1, 2, 3, 4, 5].map((i) => { const v = settings.get('tBox' + i); return D.SLOTS[v] ? v : D.SLOT_DEFAULTS[i - 1]; });
       if (mode === 'setup') { setup.draw(cv, 512, snap, u); gauges.frame(cv, theme, [], -1, []); }
       else D.draw(cv, snap, { us: u.sp, tempF: u.tf, psi: u.ps, slots: sl, box: gt3.palette(settings.get('boxColour')), tyreWarn: Number(settings.get('tyreWarn')), tyreHot: Number(settings.get('tyreHot')),
-        tyreLow: settings.get('tyreLow'), tyreOver: settings.get('tyreOver'), tyreOverRed: settings.get('tyreOverRed'), frame: (c, b) => gauges.frame(c, theme, [], -1, b), why: (k) => (k === 'hpfp' ? 'F423 NRC 31' : '') });
+        tyreUnder: settings.get('tyreUnder'), tyreUnderRed: settings.get('tyreUnderRed'), tyreOver: settings.get('tyreOver'), tyreOverRed: settings.get('tyreOverRed'), frame: (c, b) => gauges.frame(c, theme, [], -1, b), why: (k) => (k === 'hpfp' ? 'F423 NRC 31' : '') });
     };
     $('setupBtn').style.display = '';
     $('setupBtn').onclick = () => ctx.clicks.BTN_SETTINGS();

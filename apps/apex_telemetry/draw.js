@@ -13,7 +13,7 @@
  *
  * Pure: draw(cv, snap, opt) uses only the kit canvas calls (fillRect, roundRect, strokeRoundRect, gradientRect,
  * circle, text, textWidth), so tools/telemetry-preview/ runs this same file in a browser.
- *   snap: Telemetry.snapshot() (SI units; s.held: the values the car stopped sending, drawn dimmed with an amber dot)   opt: { us (mph, mi), tempF (°F), psi, tyreWarn (C), tyreHot (C), tyreLow / tyreOver /
+ *   snap: Telemetry.snapshot() (SI units; s.held: the values the car stopped sending, drawn dimmed with an amber dot)   opt: { us (mph, mi), tempF (°F), psi, tyreWarn (C), tyreHot (C), tyreUnder / tyreUnderRed / tyreOver /
  *         tyreOverRed (psi off the target), box ({ box, ink }: the box colour), slots ([5 SLOTS ids]), frame(cv, badges), target(cb),
  *         why(name): what the engine unit answered for config.dme[name], shown in a box without a value }
  */
@@ -33,8 +33,8 @@
         gearbox: [110, 125], range: [80, 40],        // C high = bad; km low = bad
         ice: 3,                                      // C
         icAfter: [50, 60], icSoak: [20, 30],          // C: air after the intercooler; after minus outside (heat soak)
-        cold: { gearbox: 40, ambient: 3, icAfter: 10 }, // C: blue (cold) below these
-        tyreLow: 0.207, tyreHigh: [0.207, 0.345],    // bar against the car's target: blue 3 psi under, yellow 3 / red 5 psi over
+        cold: { gearbox: 40, ambient: 3, icAfter: 10, oil: (170 - 32) / 1.8 }, // C: blue (cold) below these; oil 170 F, as in every Apex app
+        tyreUnder: [4, 5], tyreHigh: [0.207, 0.345], // against the car's target: yellow from 4 psi under, red past 5 psi under (psi); yellow 3 / red 5 psi over (bar)
     };
     const high = (v, l) => (!isNum(v) ? null : v >= l[1] ? C.hot : v >= l[0] ? C.warm : null);
     const low = (v, l) => (!isNum(v) ? null : v < l[1] ? C.hot : v < l[0] ? C.warm : null);
@@ -50,7 +50,7 @@
         gearbox: { name: 'Gearbox oil', head: 'TRANS', cat: 'Temps', dme: 'egs', get: (s, u) => { const gc = cold(s.gearbox, LIM.cold.gearbox); return [TT(s.gearbox, u), U.temp(u.tf), high(s.gearbox, LIM.gearbox) || gc, gc ? 'WARMING UP' : 'GEARBOX', gc]; } },
         ambient: { name: 'Outside', head: 'OUTSIDE', cat: 'Temps', get: (s, u) => { const ice = isNum(s.ambient) && s.ambient <= LIM.ice; return [TT(s.ambient, u), U.temp(u.tf), ice ? C.cold : null, ice ? 'ICE POSSIBLE' : '', C.warm]; } },
         coolant: { name: 'Coolant', head: 'COOLANT', cat: 'Temps', get: (s, u) => [TT(s.coolant, u), U.temp(u.tf), high(s.coolant, [113, 120]) || cold(s.coolant, 40), ''] },
-        oil: { name: 'Oil temperature', head: 'OIL TEMP', cat: 'Temps', get: (s, u) => { const oc = cold(s.oil, 70); return [TT(s.oil, u), U.temp(u.tf), high(s.oil, [125, 135]) || oc, oc ? 'WARMING UP' : '', oc]; } },
+        oil: { name: 'Oil temperature', head: 'OIL TEMP', cat: 'Temps', get: (s, u) => { const oc = cold(s.oil, LIM.cold.oil); return [TT(s.oil, u), U.temp(u.tf), high(s.oil, [125, 135]) || oc, oc ? 'WARMING UP' : '', oc]; } },
         intake: { name: 'Intake air', head: 'INTAKE', cat: 'Temps', dme: 'intake', get: (s, u) => [TT(s.intake, u), U.temp(u.tf), high(s.intake, LIM.icAfter), 'AFTER THE INTERCOOLER'] },
         range: { name: 'Range', head: 'RANGE', cat: 'Fuel', get: (s, u) => [isNum(s.rangeKm) ? fmt(u.sp ? s.rangeKm / 1.609344 : s.rangeKm, 0) : '--', u.sp ? 'MI' : 'KM', low(s.rangeKm, LIM.range), ''] },
         fuel: { name: 'Fuel level', head: 'FUEL', cat: 'Fuel', get: (s, u) => [isNum(s.fuelL) ? (u.sp ? fmt(s.fuelL / 3.78541, 1) : fmt(s.fuelL, 0)) : '--', u.sp ? 'GAL' : 'L', low(s.fuelL, [9, 5]), ''] },
@@ -135,11 +135,13 @@
         if (!isNum(c)) return null;
         return c >= opt.tyreHot ? C.hot : c >= opt.tyreWarn ? C.warm : null;
     }
-    /** a tyre pressure against the car's target: no colour while fine, blue 3 psi under, yellow 3 / red 5 psi over */
+    /** a tyre pressure against the car's target: no colour while fine; under: yellow from tyreUnder, red past
+     *  tyreUnderRed (judged on the difference as shown, to 0.1 psi); over: yellow 3 / red 5 psi */
     function tyreOff(p, target) {
         if (!isNum(p) || !isNum(target)) return null;
         const d = p - target;
-        return d <= -LIM.tyreLow ? C.cold : high(d, LIM.tyreHigh);
+        const under = Math.round(-d * 145.038) / 10;
+        return under > LIM.tyreUnder[1] ? C.hot : under >= LIM.tyreUnder[0] ? C.warm : high(d, LIM.tyreHigh);
     }
     function pressState(p, target) { return tyreOff(p, target) || C.text; }
 
@@ -277,7 +279,7 @@
 
     function draw(cv, s, opt) {
         if (opt.box) { C.line = C.head = opt.box.box; C.ink = opt.box.ink; }
-        LIM.tyreLow = (opt.tyreLow || 3) / 14.5038;
+        LIM.tyreUnder = [opt.tyreUnder || 4, opt.tyreUnderRed || 5];
         LIM.tyreHigh = [(opt.tyreOver || 3) / 14.5038, (opt.tyreOverRed || 5) / 14.5038];
         const us = !!opt.us;                                                       // speed and distance
         const tf = opt.tempF === undefined ? us : !!opt.tempF, ps = opt.psi === undefined ? us : !!opt.psi;

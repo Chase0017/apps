@@ -18,7 +18,7 @@ Nothing Apex Cluster already shows (coolant, oil, oil pressure, AFR, intake and 
 - **Tyres (middle):** the car from above, each tyre's pressure, its temperature and the difference to the car's own
   target pressure (the header shows the targets).
   - No colour while a tyre is fine: only what needs a look lights up.
-  - Pressure against target: **blue** 3 psi under (low), **yellow** 3 psi over, **red** 5 psi over. A car that sends no
+  - Pressure against target: **yellow** from 4 psi under, **red** past 5 psi under, **yellow** 3 psi over, **red** 5 psi over. A car that sends no
     targets gets UNEVEN when the two sides of an axle differ by 3 psi.
   - Temperature (the air inside the tyre, as the TPMS measures it): **yellow** from **Tyre warm from** (130 °F),
     **red** from **Tyre hot from** (150 °F), nothing for cold. The stripe beside the tyre and the wheel on the car light
@@ -52,7 +52,7 @@ The header's **Settings** tab opens the settings page in place of the board (Set
   timing, load, boost, rpm, speed or lateral g. Oil pressure, AFR and timing are only asked of the engine while a box
   shows them.
 - **Units:** US / Metric / Custom, then speed and distance, temperature and pressure each.
-- **Tyres:** temperature warm (yellow) and hot (red) from; pressure low (blue) under, high (yellow / red) over target.
+- **Tyres:** temperature warm (yellow) and hot (red) from; pressure low (yellow / red) under, high (yellow / red) over target.
 - **Data:** every engine value, the identifiers it is asked as, what the car answers and how old the reading is.
 - **System:** box colour (the board's boxes and this page); **Night dimming** Auto (the whole screen at 60 % brightness from sunset to sunrise, as Apex Cluster's Night colours) / On / Off; **Time zone**, where sunset is worked out (the head unit's clock gives no zone; until set, the middle of the US); about.
 

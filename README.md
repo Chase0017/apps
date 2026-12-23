@@ -16,6 +16,12 @@ A GT3 pit board on the center screen: tyre pressures and temperatures against th
 
 One page on the center screen to switch the engine map (MHD or BM3), set the exhaust valve (OEM, open, closed) and turn on MHD's Max Cooling. With MG Flasher, its own page: valve, burble, Max Cooling, radiator flap, ethanol override and valet, each read back from the DME. Maps switch on the fly with the engine running. No xDrive control. [Read more](apps/apex_dme_controls/README.md)
 
+## Apex Light Controls
+
+<img src="apps/apex_light_controls/icon.png" width="72" align="left" alt="Apex Light Controls icon">
+
+Off-road and show use only, with the car in P: a headlight strobe, Ghost mode (front headlights dark) and one button back to normal. Shifting out of P hands the lights back to the car. [Read more](apps/apex_light_controls/README.md)
+
 ## Cluster Themes
 
 <img src="apps/cluster_themes/icon.png" width="72" align="left" alt="Cluster Themes icon">

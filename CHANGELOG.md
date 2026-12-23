@@ -2,6 +2,18 @@
 
 Newest first. Dates are when the build was pushed.
 
+## Dec 23 2026
+
+- **New app, Apex Light Controls 0.1.0** (Chase; off-road and show use only). Everything needs the car in P and standing still, checked on every step: shifting out of P hands the lights back.
+  - **Headlight strobe:** the high beams, together or in turn, three speeds, 30 s at most and then a rest for the LEDs. **Ghost mode:** both front headlights dark for 10 minutes at most (LED units FLM01 / FLE; FLM02 can't be held dark). **Normal** stops whatever runs and gives every lamp back.
+  - **Left out:** the brake light switch (a driver behind gets no warning, and no documented command does it). Ghost mode covers the front headlights only: no known command turns the tail lights off.
+  - **Car signals** (its Settings page) searches the head unit's own signal list for the exhaust sound setting, the daytime driving lights and the car's clock, whose names nobody has published. Names only, changes nothing. The burble button in DME Controls and the daytime lights button wait for what it finds.
+  - Lamp commands from cauliflowermossgrape's Ambient config (MIT, see NOTICE). `tools/test_lights.js` runs them against a pretend car: lights handed back at the time limit, on Normal, on leaving P and when a headlight refuses.
+- **Apex Cluster 0.41.4: Apex Map's top edge 8 px lower** (Chase: the bottom of the M40i logo still showed). The window is y 182-602 (was 174-602).
+- **Apex Telemetry 0.10.0: low tyre pressure in yellow and red** (Chase). Yellow from 4 psi under the car's target, red past 5 psi under (was blue from 3 psi under); high pressure is unchanged. Both limits are on the Tyres page and start at the new values.
+- **Every app: oil counts as cold below 170 °F / 77 °C** (Chase), on Apex Cluster 0.41.4, Apex HUD 0.18.3, Apex DME Controls 0.6.2 and Apex Telemetry 0.10.0 (was 80 °C on the cluster and HUD). The shift point's cold-engine guard keeps its own 80 °C.
+- Checked in the previews, not yet on the car. This touches `shared/`, so every app shows an update.
+
 ## Nov 19 2026
 
 - **Apex Cluster 0.41.3: Apex Map's recessed frame** (Chase, from his mockup D). The map window gets a closed frame with rounded corners: a quiet grey rim and a dark shadow fading in about 28 px from each edge, so BMW's map looks set into the dash (was a thin white line, open at the top). The window is wider, x 708-1212 (was 737-1183), out to where BMW's speed underline ends on the left and mirrored on the right, short of BMW's drive mode line. Its top comes down to y 174 (was 134), so the whole frame sits below BMW's turn arrows and covers BMW's M40i badge; the bottom is unchanged. Kit: the GT3 frame's boxes take `recessed` (with `shadow` px) on a frame-only box. Checked in `tools/layout-preview/` over the car photos (layout check clean for every shift light placement and type); not yet on the car. The underline end was measured from photos, so if it shows inside the left edge on the car, say so. This touches `shared/`, so every app shows an update.
