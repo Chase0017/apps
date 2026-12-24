@@ -21,10 +21,12 @@ class Lamps extends Strobe {
     /** The headlight units (reads only): which kind answers. */
     async findHeads() {
         if (this.running) return this.headKind;
-        const kind = await this._headPair(['flm', 'fle', 'flm2']);
+        const seen = [];
+        const kind = await this._headPair(['flm', 'fle', 'flm2'], seen);
+        this.headSeen = seen;
         this.headKind = kind || null;
         this.headSides = kind ? SIDES : [];
-        if (kind) this.log.info('lamps: ' + HEAD[kind].name + ' for Ghost mode');
+        this.log.info('lamps: ' + (kind ? HEAD[kind].name + ' for Ghost mode' : 'no headlight unit for Ghost mode (' + seen.join(', ') + ')'));
         this.emit('change');
         return this.headKind;
     }
@@ -85,7 +87,11 @@ class Lamps extends Strobe {
 
 /** Why Ghost mode can't run on this car, or null. */
 function ghostWhy(l) {
-    if (!l.headKind) return 'no LED headlight unit answered';
+    if (!l.headKind) {
+        // what they said: silence, or an answer we have no commands for (the photo of it says which)
+        const said = (l.headSeen || []).filter((s) => !/ none$/.test(s));
+        return said.length ? 'the headlight units answer, but not as a type we know (' + said.join(', ') + ')' : 'the headlight units (43, 44) don\'t answer at all';
+    }
     if (l.headKind === 'flm2') return 'these headlights (FLM02) can\'t be held dark';
     return null;
 }

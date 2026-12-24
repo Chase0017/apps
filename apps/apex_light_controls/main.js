@@ -23,7 +23,7 @@ const D = require('./draw');
 const Setup = require('./setup');
 const night = require('./night');
 
-const W = 1600, H = 520, STILL_KMH = 1, RETRY_MS = 60000;
+const W = 1600, H = 520, STILL_KMH = 1, RETRY_MS = 60000, HEAD_TRIES = 3;
 Object.assign(themes.THEMES.ice, { sel: '#ffffff', selText: '#0b0d10', bg: '#050607' });
 
 /** Why nothing may run now, or null: in P with a live speed of nothing. Unknown counts as no. */
@@ -40,7 +40,7 @@ mgu.run({
     start(ctx) {
         const { settings, log } = ctx;
         const learnedFile = path.join(ctx.dataDir || '.', 'high_beam.json');
-        let car, diag, lamps, loop = null, mode = 'main', finding = true, lastFind = 0;
+        let car, diag, lamps, loop = null, mode = 'main', finding = true, lastFind = 0, headTries = 0;
         const kick = () => { if (loop && loop.kick) loop.kick(); };
         const guard = (p) => { Promise.resolve(p).catch((e) => log.error('lights: ' + (e && e.stack || e))).then(kick); };
         try {
@@ -74,6 +74,8 @@ mgu.run({
             const cv = ctx.canvas(W, H), bottom = G.pageBottom(cv);
             // units that were asleep at the start are asked again while the page shows
             if (!finding && !lamps.running && !lamps.kind && !lamps.headKind && Date.now() - lastFind > RETRY_MS) guard(look());
+            // the headlight units alone too, a few times: they may only wake with the lights
+            else if (!finding && !lamps.running && !lamps.headKind && headTries < HEAD_TRIES && Date.now() - lastFind > RETRY_MS) { headTries++; lastFind = Date.now(); guard(lamps.findHeads()); }
             if (mode === 'settings') setup.draw(cv, bottom, diag.available);
             else {
                 D.draw(cv, bottom, {
@@ -81,7 +83,7 @@ mgu.run({
                     learn: !finding && lamps.running !== 'ghost' && !!lamps.head && !lamps.high, parkWhy: parkWhy(car),
                     strobeWhy: finding ? 'looking for the lamps' : lamps.kind || lamps.running ? null : lamps.unverified || 'no lamp control answered',
                     ghostWhy: finding ? 'looking for the lamps' : ghostWhy(lamps), lamps: finding ? 'looking...' : lamps.kindName || (lamps.headKind ? 'headlight units' : 'none answered'),
-                    pattern: settings.get('strobePattern'), rate: settings.get('strobeRate'),
+                    rest: lamps.running ? 0 : lamps.restLeft, corner: lamps.kind === 'fn', pattern: settings.get('strobePattern'), rate: settings.get('strobeRate'),
                     left: lamps.ghostUntil ? Math.max(0, (lamps.ghostUntil - Date.now()) / 1000) : null,
                 }, act);
             }

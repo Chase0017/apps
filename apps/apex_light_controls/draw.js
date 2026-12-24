@@ -5,7 +5,8 @@
  *
  *   draw(cv, bottom, v, act)
  *     v    { P, running, note, warn, parkWhy (null: parked), strobeWhy, ghostWhy, learn (the high beam must be learned),
- *            finding, lamps (text), pattern, rate, left (Ghost mode's seconds left or null) }
+ *            finding, lamps (text), pattern, rate, left (Ghost mode's seconds left or null), rest (seconds the lamps still rest),
+ *            corner (in turn is the cornering lights: the body controller only has both high beams at once) }
  *     act  { strobe(), pattern(p), rate(r), learn(), ghost(), normal() }
  */
 const gt3 = require('./gt3ui');
@@ -37,10 +38,10 @@ function draw(cv, bottom, v, act) {
     const P = v.P, h = bottom - TOP, BH = 170, busy = !!v.running;
     cv.clear(P.bg);
 
-    let [x, w] = COLS[0], y = gt3.section(cv, P, x, TOP, w, h, 'Headlight strobe', 'high beams');
+    let [x, w] = COLS[0], y = gt3.section(cv, P, x, TOP, w, h, 'Headlight strobe', v.corner && v.pattern === 'alternate' ? 'cornering lights' : 'high beams');
     const st = v.running === 'strobe', lr = v.running === 'learn', can = !busy && !v.parkWhy;
     if (v.learn && !st) big(cv, P, x + 12, y + 12, w - 24, BH, 'LEARN', lr ? 'switch the high beam on now' : 'once: finds the high beam', lr, lr ? act.normal : can ? act.learn : null, 'learn');
-    else big(cv, P, x + 12, y + 12, w - 24, BH, st ? 'STOP' : 'STROBE', st ? 'flashing' : 'tap to start, 30 s at most', st, st ? act.normal : can && !v.strobeWhy ? act.strobe : null, 'strobe');
+    else big(cv, P, x + 12, y + 12, w - 24, BH, st ? 'STOP' : v.rest ? v.rest + ' S' : 'STROBE', st ? 'flashing' : v.rest ? 'lamps resting, then ready' : 'tap to start, 30 s at most', st, st ? act.normal : can && !v.strobeWhy && !v.rest ? act.strobe : null, 'strobe');
     let cy = y + BH + 50;
     txt(cv, 'PATTERN', x + 14, cy + 8, 22, P.text);
     gt3.seg(cv, P, x + w - 12, cy, [['both', 'Together'], ['alternate', 'In turn']], v.pattern, act.pattern, 'pattern', 22);
@@ -48,7 +49,7 @@ function draw(cv, bottom, v, act) {
     txt(cv, 'SPEED', x + 14, cy + 8, 22, P.text);
     gt3.seg(cv, P, x + w - 12, cy, [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']], v.rate, act.rate, 'rate', 22);
     const noStrobe = v.strobeWhy && !v.finding;
-    wrap(cv, noStrobe ? 'Not on this car: ' + v.strobeWhy + '.' : 'After a run the LEDs rest at least as long as they flashed.', x + 14, cy + 58, w - 28, 19, noStrobe ? P.warm : P.dim);
+    wrap(cv, noStrobe ? 'Not on this car: ' + v.strobeWhy + '.' : v.corner && v.pattern === 'alternate' ? 'In turn uses the cornering lights: this car only switches both high beams together.' : 'After a run the LEDs rest at least as long as they flashed.', x + 14, cy + 58, w - 28, 19, noStrobe ? P.warm : P.dim);
 
     [x, w] = COLS[1]; y = gt3.section(cv, P, x, TOP, w, h, 'Ghost mode', 'front headlights');
     const gh = v.running === 'ghost', m = v.left === null ? null : Math.floor(v.left / 60) + ':' + ('0' + Math.floor(v.left % 60)).slice(-2);

@@ -30,6 +30,8 @@ function rig(o) {
             const v = d.slice(3); c.ch[a] = LIT.map((x, i) => [v[2 * i], v[2 * i + 1]]); return [0x71, 1, 0x30, 0];
         }
         if (o.fn && a === 0x40 && sid === 0x22 && d[0] === 0xD5) return [0x62, 0xD5, 0x42].concat(Array(19).fill(0));
+        if (o.silent && a !== 0x40) return null;
+        if (o.noFn && sid === 0x2E && d[3] === o.noFn) return [0x7F, 0x2E, 0x31];
         if (o.fn && a === 0x40 && sid === 0x2E && d[0] === 0xD5) return [0x6E, 0xD5, 0x42];
         return [0x7F, sid, 0x31];
     } };
@@ -74,6 +76,14 @@ const own = (c) => [0x43, 0x44].every((a) => JSON.stringify(c.ch[a]) === JSON.st
         assert(c.t - t0 < 35000); assert.strictEqual(c.session[0x40], 1); assert.strictEqual(fl[fl.length - 1][7], 0);
         c.sent.length = 0; await c.lamps.start({ lights: 'high', pattern }); assert.deepStrictEqual(c.sent, []); assert(/rest/.test(c.lamps.note));
     }
+    // a run says how many flashes the car took, and which light it refused; the button counts the rest down
+    c = rig({ fn: true }); await c.lamps.find(); await c.lamps.start({ lights: 'high', pattern: 'both' });
+    assert(/took \d+ flashes/.test(c.lamps.note), c.lamps.note); assert(c.lamps.restLeft >= 10); c.t += 60000; assert.strictEqual(c.lamps.restLeft, 0);
+    c = rig({ fn: true, noFn: 0x0A }); await c.lamps.find(); await c.lamps.start({ lights: 'high', pattern: 'alternate' });
+    assert(/right cornering light \(NRC 31\)/.test(c.lamps.note), c.lamps.note);
+    // Ghost mode's reason tells silence from an unknown unit
+    c = rig({ fn: true, silent: true }); await c.lamps.find(); await c.lamps.findHeads(); assert(/don't answer at all/.test(ghostWhy(c.lamps)));
+    c = rig({ fn: true }); await c.lamps.find(); await c.lamps.findHeads(); assert(/7F 22 31/.test(ghostWhy(c.lamps)));
     // ... and it ends when the car leaves P
     c = rig({ fn: true }); await c.lamps.find();
     c.onSend = () => { if (c.sent.length > 40) c.why = 'shift to P first'; };
@@ -99,6 +109,10 @@ const own = (c) => [0x43, 0x44].every((a) => JSON.stringify(c.ch[a]) === JSON.st
     const h = await finder.read(f); fs.unlinkSync(f);
     assert.deepStrictEqual(h.sound.map((x) => x.name), ['engineSoundMode', 'setExhaustSound']); assert(/REDUCED/.test(h.sound[0].raw)); assert.strictEqual(h.sound[0].access, 'rw');
     assert.deepStrictEqual(h.drl.map((x) => x.name), ['daytimeDrivingLight']); assert.deepStrictEqual(h.clock.map((x) => x.name), ['currentTime']);
+    // the Engine sound menu found by its choices though nothing is named sound; the neighbours of Daytime driving lights
+    const m = finder.find({ enums: { E7: { DRIVING_MODE: 0, SPORTY: 1, BALANCED: 2, REDUCED: 3 }, E8: { REDUCED: 1 } }, interfaces: { 'x.Y': { fields: { setupA: { getter: 1, setter: 2, type: 'E7' }, setupB: { getter: 1, type: 'E8' } } },
+        'x.L': { fields: { oneTouchTurnSignal: { getter: 1 }, doorHandleLight: { getter: 1 } } } } });
+    assert.deepStrictEqual(m.sound.map((x) => x.name), ['setupA']); assert.strictEqual(m.sound[0].why, 'menu'); assert.strictEqual(m.drl.length, 2);
     await assert.rejects(finder.read('/nowhere/x.json'), /no signal list/);
     console.log('Apex Light Controls: all checks passed');
 })().catch((e) => { console.error(e); process.exit(1); });

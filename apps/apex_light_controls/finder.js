@@ -6,6 +6,7 @@
  *
  *   find(catalog) -> { topic: [{ iface, name, kind, access, inst, raw }] }
  *     kind 'field' | 'method' | 'event'; access r = can be read, s = sent on change, w = can be written
+ *     why 'menu': found by the menu's own choices, not by its name
  *     raw: how the list describes it, with the types it names (what an app needs to use it)
  *   read(file) -> Promise of find()
  */
@@ -13,8 +14,12 @@ const fs = require('fs');
 
 const FILE = '/etc/oap/someip/someip-interfaces.json';
 const TOPICS = [
-    { id: 'sound', name: 'Exhaust sound', re: /exhaust|(engine|motor|vehicle|drive|driving|active|sport|interior)_?sound|sound_?(design|setting|control|mode|character|generator)|abgas|auspuff/i, re2: /ASD(?![a-z])/ },
-    { id: 'drl', name: 'Daytime lights', re: /day_?time_?(run|driv|light)|day_?(running|driving)|tagfahr|(driving|running)_?light/i, re2: /DRL|TFL/ },
+    { id: 'sound', name: 'Engine sound', re: /exhaust|(engine|motor|vehicle|drive|driving|active|sport|interior|powertrain)_?(sound|noise|acoustic)|(sound|acoustic)_?(design|setting|control|mode|character|generator|profile|level|type)|abgas|auspuff|akustik/i, re2: /ASD(?![a-z])/,
+        // iDrive's menu (Chase's photo, Dec 24 2026): Depending on driving mode, Sporty, Balanced, Reduced
+        menu: [/balanced|ausgewogen/i, /reduced|reduziert/i] },
+    { id: 'drl', name: 'Exterior lights', re: /day_?time_?(run|driv|light)|day_?(light|running|driving)|tagfahr|(driving|running)_?light|(exterior|external|outside|outer)_?light|aussenlicht/i, re2: /DRL|TFL/,
+        // its neighbours in Exterior lighting: One-touch turn signal, Welcome and goodbye, Door handle lights
+        near: /(one_?touch|comfort|tip|triple)_?(turn|blink|flash|indicat)|tipp?blink|(welcome|goodbye)_?(light|scen)|door_?handle_?(light|illum)|(light|illum)\w*door_?handle/i },
     { id: 'clock', name: 'Car clock', re: /time_?zone|local_?time|date_?(and_?)?time|time_?(and_?)?date|(status|current|display)_?time(?![a-z])/i, re2: /UTC|Utc/ },
 ];
 const RAW_MAX = 1400, MAX = 60;
@@ -46,9 +51,21 @@ function find(cat) {
     if (!isObj(ifs)) throw new Error('the list has no interfaces in it');
     const inst = isObj(cat.instanceIDs) ? cat.instanceIDs : {}, out = {};
     TOPICS.forEach((t) => { out[t.id] = []; });
-    const fits = (t, s) => t.re.test(s) || t.re2.test(s);
+    const fits = (t, s) => t.re.test(s) || t.re2.test(s) || !!(t.near && t.near.test(s));
+    // the types in the list that hold every one of a menu's choices, by topic
+    const menus = {};
+    TOPICS.forEach((t) => {
+        if (!t.menu) return;
+        const all = (o) => { const s = JSON.stringify(o) || ''; return t.menu.every((re) => re.test(s)); };
+        menus[t.id] = { all, types: [] };
+        Object.keys(cat).forEach((sec) => {
+            if (sec === 'interfaces' || sec === 'instanceIDs' || !isObj(cat[sec])) return;
+            Object.keys(cat[sec]).forEach((k) => { if (all(cat[sec][k])) menus[t.id].types.push(JSON.stringify(k)); });
+        });
+    });
+    const byMenu = (t, e) => { const m = menus[t.id]; if (!m) return false; if (m.all(e)) return true; if (!m.types.length) return false; const s = JSON.stringify(e) || ''; return m.types.some((k) => s.indexOf(k) >= 0); };
     // what an app could set comes first
-    const rank = (h) => (h.access.indexOf('w') >= 0 ? 0 : h.kind === 'method' ? 1 : 2);
+    const rank = (h) => (h.why === 'menu' ? -1 : h.access.indexOf('w') >= 0 ? 0 : h.kind === 'method' ? 1 : 2);
     Object.keys(ifs).sort().forEach((iface) => {
         const d = ifs[iface], short = iface.split('.').pop();
         if (!isObj(d)) return;
@@ -57,8 +74,9 @@ function find(cat) {
             Object.keys(d[g[0]]).forEach((name) => {
                 const e = d[g[0]][name];
                 TOPICS.forEach((t) => {
-                    if (!fits(t, name) && !fits(t, short)) return;
-                    out[t.id].push({ iface, name, kind: g[1], access: g[1] === 'field' && isObj(e) ? (e.getter ? 'r' : '') + (e.notifier ? 's' : '') + (e.setter ? 'w' : '') : '',
+                    const menu = byMenu(t, e);
+                    if (!menu && !fits(t, name) && !fits(t, short)) return;
+                    out[t.id].push({ iface, name, why: menu ? 'menu' : 'name', kind: g[1], access: g[1] === 'field' && isObj(e) ? (e.getter ? 'r' : '') + (e.notifier ? 's' : '') + (e.setter ? 'w' : '') : '',
                         inst: inst[iface] === undefined ? '' : JSON.stringify(inst[iface]).slice(0, 80), entry: e });
                 });
             });

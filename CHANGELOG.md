@@ -2,6 +2,16 @@
 
 Newest first. Dates are when the build was pushed.
 
+## Dec 24 2026
+
+- **Apex Light Controls 0.1.1: after the first try on the car** (Chase's photos). His X3 takes the strobe through the body controller.
+  - The strobe button counts down while the lamps rest after a run. It looked ready before, so the next tap (In turn) was turned away.
+  - **In turn is the cornering lights on this car**, and the page now says so: the body controller only switches both high beams together. 0.1.0 wrongly called them high beams.
+  - After a run the page says how many flashes the car took and names any light it refused, so it can be judged alone and by day.
+  - Ghost mode says whether the headlight units are silent or answer as an unknown type, and asks them again up to three times.
+  - Car signals looks for iDrive's own menus: Engine sound (also by its choices, Balanced and Reduced) and Exterior lighting with the settings next to Daytime driving lights.
+- **Apex DME Controls 0.6.3:** long map names no longer run out of the Maps tab on the Settings page.
+
 ## Dec 23 2026
 
 - **New app, Apex Light Controls 0.1.0** (Chase; off-road and show use only). Everything needs the car in P and standing still, checked on every step: shifting out of P hands the lights back.

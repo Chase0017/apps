@@ -33,7 +33,7 @@ class Setup {
         const lim = this.get('closeLimit');
         const value = {
             back: 'map, valve, Max Cooling', tuning: TUNER[v.tuner] + (v.tuner === 'off' ? ' · valve only' : v.tuner === 'mgf' ? ' · own page' : ''),
-            maps: [1, 2, 3, 4].map((i) => this.label('map' + i)).join(' · '), units: (u.tf ? '°F' : '°C') + ' · ' + (u.sp ? 'mph' : 'km/h'),
+            maps: this.label('map1') + ' and 3 more', units: (u.tf ? '°F' : '°C') + ' · ' + (u.sp ? 'mph' : 'km/h'),
             valve: 'start ' + this.label('valveStart') + ' · closed to ' + (lim === 'off' ? 'any rpm' : lim + ' rpm'),
             system: 'v' + this.ctx.spec.version + ' · ' + P.name.toLowerCase() + ' boxes',
         };

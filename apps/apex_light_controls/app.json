@@ -2,7 +2,7 @@
  "id": "apex_light_controls",
  "title": "Apex Light Controls",
  "description": "Off-road and show use only, car in Park: a headlight strobe, Ghost mode (front headlights dark for up to 10 minutes) and one button back to normal. Shifting out of Park hands the lights back to the car. Also searches the car's own signal list for iDrive settings",
- "version": "0.1.0",
+ "version": "0.1.1",
  "vendor": "custom",
  "loggingId": "OAL1",
  "iconGlyph": "LT",

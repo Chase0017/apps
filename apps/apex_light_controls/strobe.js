@@ -50,11 +50,12 @@ const F = { high: 0x05, indL: 0x06, indR: 0x07, fog: 0x08, cornL: 0x09, cornR: 0
 const FLASH = { fast: { on: 8, gap: 0 }, normal: { on: 12, gap: 120 }, slow: { on: 15, gap: 350 } };
 /** A flash of ms milliseconds in the body controller's 10 ms steps: 30 to 150 ms. */
 const flashTicks = (ms) => Math.max(3, Math.min(15, Math.round((+ms || 100) / 10)));
-// the patterns, one function a request
+// the patterns, one function a request. The high beam function is always both sides, so in turn uses the cornering lights
 const FN_PATTERNS = {
     both: { all: ['high', 'fog'], high: ['high'] },
     alternate: { all: ['cornL', 'cornR'], high: ['cornL', 'cornR'] },
 };
+const FN_NAMES = { high: 'high beams', cornL: 'left cornering light', cornR: 'right cornering light', fog: 'fog lights' };
 const FL_L = 0x07, FL_R = 0x08;
 const STA = 0x03, RCTECU = 0x00;
 // at least this long for half a flash (on, or off), by rate; the writes take what they take (~200 ms each)
@@ -441,7 +442,8 @@ class Strobe extends EventEmitter {
             this.running = null;
             if (lit > 0) this._rest(t0);
             this.log.info('strobe: ' + (end ? end[0] : 'ended') + ' after ' + lit + ' flashes');
-            this._say(end ? end[0] : what + ' stopped', end ? end[1] : 'dim');
+            const no = Object.keys(refused).length ? ', refused: ' + Object.keys(refused).map((n) => (FN_NAMES[n] || n) + ' (' + refused[n] + ')').join(', ') : '';
+            this._say((end ? end[0] : what + ' stopped') + (lit ? '. The car took ' + lit + ' flashes' : '') + no, end && !no ? end[1] : no ? 'warn' : 'dim');
         }
     }
 
@@ -462,6 +464,9 @@ class Strobe extends EventEmitter {
         const from = this.now() - BUDGET_WINDOW_MS;
         return (this.runs || []).reduce((n, r) => n + Math.max(0, r[1] - Math.max(r[0], from)), 0);
     }
+
+    /** Seconds until the lamps have rested after the last run (0: ready). */
+    get restLeft() { return this.restUntil ? Math.max(0, Math.ceil((this.restUntil - this.now()) / 1000)) : 0; }
 
     /** Why the lights must rest, or null. */
     _resting() {

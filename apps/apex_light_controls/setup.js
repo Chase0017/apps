@@ -42,7 +42,7 @@ class Setup {
         const y = gt3.section(cv, P, x, 50, w, bottom - 50, 'Car signals', 'names only, nothing is changed');
         if (!this.hits) {
             const busy = this.state === 'busy';
-            const ny = wrap(cv, 'Searches the head unit\'s own list for three things nobody has published: the exhaust sound setting (for a burble switch), the daytime driving lights setting, and the car\'s clock. Take a photo of what it finds, then tap the likely ones and photograph their details.', x + 16, y + 40, w - 32, 23, P.text);
+            const ny = wrap(cv, 'Searches the head unit\'s own list for three things nobody has published: iDrive\'s Engine sound setting (for a burble switch), Daytime driving lights, and the car\'s clock. Take a photo of what it finds, then tap the likely ones and photograph their details.', x + 16, y + 40, w - 32, 23, P.text);
             gt3.button(cv, P, x + 16, ny + 10, busy ? 'Reading the list...' : 'Search the list', busy ? null : () => this.search(), 'search', false, 26);
             if (this.state && !busy) wrap(cv, 'It didn\'t work: ' + this.state + '.', x + 16, ny + 100, w - 32, 23, P.warm);
             return;
