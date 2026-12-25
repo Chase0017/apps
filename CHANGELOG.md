@@ -2,6 +2,14 @@
 
 Newest first. Dates are when the build was pushed.
 
+## Dec 25 2026
+
+- **Apex DME Controls 0.7.0: burble On / Off on the MHD and Off pages** (Chase), through iDrive's Engine sound setting, whose name his Car signals photos gave. Off is Reduced; On is Sporty or Depending on driving mode, picked in Settings, Burble.
+  - **Needs setting up once:** what the setting's values look like isn't published, so nothing is guessed. Pick Reduced, Sporty and Depending on driving mode in iDrive, one at a time, and save each on the Burble tab. The app only ever writes back a value the car gave it, and lights what the car reads afterwards.
+  - The valve shares its box with the burble switch on those two pages, so the drawing of the pipe is gone there. BM3's page is unchanged.
+  - The Burble tab also shows the car's separate ASD setting (`personalizationASD`), read only, to see whether Reduced can keep the speaker sound.
+  - Checked against a pretend car (`tools/test_sound.js`) and in the preview, **not yet on the car**: whether the car lets an app read and change the setting is still open.
+
 ## Dec 24 2026
 
 - **Apex Light Controls 0.1.1: after the first try on the car** (Chase's photos). His X3 takes the strobe through the body controller.

@@ -7,15 +7,17 @@
  *   Maps             a name for each of the four maps (picked from a list: typing is no good in a car)
  *   Units            US / Metric, then temperature and speed each
  *   Valve & cooling  the valve at every start, hold, the close limit; what Max Cooling needs
+ *   Burble           what On means, and saving iDrive's Engine sound choices once (sound.js)
  *   System           box colour, demo data, about, BMW's plain list
  *
  * draw(cv, bottom, v, u): v = Control.view(), u = { sp, tf } (US units or not).
  */
 const gt3 = require('./gt3ui');
 const tz = require('./tz');
+const { CHOICES } = require('./sound');
 
 const CX = 288, CR = 1584, CW = CR - CX;
-const TABS = [['back', 'Controls', 'back'], ['tuning', 'Tuning', 'cog'], ['maps', 'Maps', 'lines'], ['units', 'Units', 'units'], ['valve', 'Valve & cooling', 'alert'], ['system', 'System', 'screen']];
+const TABS = [['back', 'Controls', 'back'], ['tuning', 'Tuning', 'cog'], ['maps', 'Maps', 'lines'], ['units', 'Units', 'units'], ['valve', 'Valve & cooling', 'alert'], ['burble', 'Burble', 'cog'], ['system', 'System', 'screen']];
 const TUNER = { off: 'Off', mhd: 'MHD', bm3: 'BM3', mgf: 'MG Flasher' };
 const MAP_BASES = ['stage1', 'stage2', 'stage3', 'custom'];   // map names with variations (app.json map1-4: stage1, stage193, stage1e85, ...)
 
@@ -32,14 +34,15 @@ class Setup {
         cv.clear(P.bg);
         const lim = this.get('closeLimit');
         const value = {
-            back: 'map, valve, Max Cooling', tuning: TUNER[v.tuner] + (v.tuner === 'off' ? ' · valve only' : v.tuner === 'mgf' ? ' · own page' : ''),
+            back: 'map, valve, Max Cooling', tuning: TUNER[v.tuner] + (v.tuner === 'off' ? ' · valve, burble' : v.tuner === 'mgf' ? ' · own page' : ''),
             maps: this.label('map1') + ' and 3 more', units: (u.tf ? '°F' : '°C') + ' · ' + (u.sp ? 'mph' : 'km/h'),
             valve: 'start ' + this.label('valveStart') + ' · closed to ' + (lim === 'off' ? 'any rpm' : lim + ' rpm'),
+            burble: this.opts.sound.view().block ? 'not ready' : 'on is ' + (this.get('burbleOn') === 'auto' ? 'driving mode' : 'sporty'),
             system: 'v' + this.ctx.spec.version + ' · ' + P.name.toLowerCase() + ' boxes',
         };
         gt3.rail(cv, P, 16, 50, 252, bottom, TABS.map((t) => ({ id: t[0], name: t[1], icon: t[2], value: value[t[0]] })), this.tab,
             (id) => { if (id === 'back') this.opts.close(); else { this.tab = id; this.opts.kick(); } });
-        const body = { tuning: this.tuning, maps: this.maps, units: this.units, valve: this.valveTab, system: this.system }[this.tab];
+        const body = { tuning: this.tuning, maps: this.maps, units: this.units, valve: this.valveTab, burble: this.burble, system: this.system }[this.tab];
         if (body) body.call(this, cv, bottom, v, u);
     }
 
@@ -58,7 +61,7 @@ class Setup {
         ].filter(Boolean));
         const rx = x + w + 16;
         y = gt3.section(cv, P, rx, 50, w, 30 + 4 * 70, 'What each one does');
-        [['Off', 'Exhaust valve only (BMW\'s own job, any DME)'], ['MHD', 'Engine map 1 to 4, exhaust valve, Max Cooling'],
+        [['Off', 'Exhaust valve (BMW\'s own job, any DME), burble'], ['MHD', 'Engine map 1 to 4, valve, burble, Max Cooling'],
             ['BM3', 'Engine map 1 to 4 (read back), exhaust valve'], ['MG Flasher', 'Valve, burble, cooling, ethanol, valet; map on the wheel']].forEach((r, i) => {
             gt3.row(cv, P, rx, y + i * 70, w, 70, r[0], r[1], !i);
         });
@@ -131,6 +134,39 @@ class Setup {
         y = gt3.section(cv, P, rx, 50, w, 30 + 2 * 74, 'Max cooling');
         gt3.row(cv, P, rx, y, w, 74, 'Needs', 'MHD or MG Flasher, and the engine running (over 500 rpm)', true);
         gt3.row(cv, P, rx, y + 74, w, 74, 'Off', 'Always allowed');
+    }
+
+    /** iDrive's Engine sound as the burble switch: what On means, and the car's own value saved for each choice. */
+    burble(cv, bottom, v) {
+        const P = this.P, w = 760, x = CX, S = this.opts.sound, s = S.view(), H = 62;
+        let y = gt3.section(cv, P, x, 50, w, 30 + 4 * H, 'Burble switch', 'MHD and Off pages');
+        let cy = gt3.row(cv, P, x, y, w, H, 'On means', 'Off is always Reduced', true);
+        gt3.seg(cv, P, x + w - 14, cy, [['sport', 'Sporty'], ['auto', 'Driving mode']], S.onChoice(), (val) => this.set('burbleOn', val), 'burbleOn', 21);
+        CHOICES.forEach((c, i) => {
+            const got = s.learned[c[0]] !== undefined, ry = y + (i + 1) * H;
+            gt3.row(cv, P, x, ry, w, H, c[1], s.cur === c[0] ? 'Saved · the car has this now' : got ? 'Saved' : 'Not saved yet');
+            const bw = gt3.tw(cv, got ? 'SAVE AGAIN' : 'SAVE THIS', 19) + 36;
+            gt3.button(cv, P, x + w - 14 - bw, ry + 11, got ? 'Save again' : 'Save this', s.value !== null && s.pending === null ? () => S.learn(c[0]) : null, 'learn:' + c[0], got, 19);
+        });
+        const ny = 50 + 30 + 4 * H + 28;
+        if (s.note) gt3.fit(cv, s.note, x + 4, ny, 21, w - 8, s.warn ? P.warm : P.ok);
+        gt3.txt(cv, 'THE CAR REPORTS NOW', x + 4, ny + 32, 17, P.dim);
+        this.raw(cv, s.value || 'nothing: ' + s.error, x + 4, ny + 56, w - 8, s.value ? P.text : P.warm, 3);
+        const rx = x + w + 16, rw = CR - rx;
+        gt3.section(cv, P, rx, 50, rw, 30 + 4 * H, 'Set up once');
+        ['1. In iDrive, set Engine sound to', '    Reduced.', '2. Come back here, wait 5 seconds,', '    tap Save this next to Reduced.', '3. Do the same for Sporty and for', '    Depending on driving mode.'].forEach((t, i) => gt3.txt(cv, t, rx + 16, 50 + 30 + 32 + i * 27, 21, P.text));
+        if (Object.keys(s.learned).length) gt3.button(cv, P, rx + 16, 50 + 30 + 4 * H - 50, 'Start over', () => S.forget(), 'learnForget', true, 17);
+        gt3.txt(cv, 'ASD SETTING, READ ONLY', rx + 4, ny + 32, 17, P.dim);
+        this.raw(cv, s.asd || 'nothing: ' + s.asdError, rx + 4, ny + 56, rw - 8, s.asd ? P.text : P.warm, 3);
+    }
+    /** A car value as it came, broken anywhere to fit w. */
+    raw(cv, s, x, y, w, c, max) {
+        let line = '', n = 0;
+        for (const ch of s) {
+            if (gt3.tw(cv, line + ch, 18) > w) { gt3.txt(cv, line, x, y + n * 22, 18, c); line = ''; if (++n >= max) return; }
+            line += ch;
+        }
+        if (line) gt3.txt(cv, line, x, y + n * 22, 18, c);
     }
 
     system(cv, bottom, v) {

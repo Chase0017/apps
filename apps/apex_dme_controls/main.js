@@ -5,6 +5,7 @@
  * radiator flap, ethanol, valet too). No xDrive control, on purpose.
  *
  *   control.js   the only file that sends anything to the car (commands from cauliflowermossgrape's Engine Config)
+ *   sound.js     iDrive's Engine sound setting as a burble switch (MHD and Off pages)
  *   draw.js      the page
  *   setup.js     the settings page (the header's Settings tab)
  *   bm3_*.js     BM3's map slot (from Engine Config, after ezl0l's BM3 Live)
@@ -21,6 +22,7 @@ const themes = require('./kit/themes');
 const Car = require('./kit/car');
 const gt3 = require('./gt3ui');
 const { Control } = require('./control');
+const { Sound } = require('./sound');
 const D = require('./draw');
 const Setup = require('./setup');
 const night = require('./night');
@@ -31,10 +33,11 @@ Object.assign(themes.THEMES.ice, { sel: '#ffffff', selText: '#0b0d10', bg: '#050
 mgu.run({
     start(ctx) {
         const { settings, log } = ctx;
-        let car, ctl;
+        let car, ctl, sound;
         try {
             car = new Car(ctx, ['rpm', 'speed', 'temps']);
             ctl = new Control(ctx, car);
+            sound = new Sound(ctx);
         } catch (e) {
             log.error('DME Controls failed to start: ' + (e && e.stack || e));   // stay up: an exit counts as a crash
             return;
@@ -43,9 +46,9 @@ mgu.run({
         const units = () => ({ sp: unit('unitSpeed', 'mph', 'kmh'), tf: unit('unitTemp', 'f', 'c') });
         let mode = 'main', confirm = null, sheet = null, ethDraft = null, loop = null;
         const kick = () => { if (loop && loop.kick) loop.kick(); };
-        ctl.onChange = kick;
+        ctl.onChange = kick; sound.onChange = kick;
         const isNight = night.dimmer(settings, 'pageDim');      // the whole screen to 60 % after sunset (System, Display)
-        const setup = new Setup(ctx, { kick, isNight, close: () => { mode = 'main'; kick(); }, openList: () => ctx.openSettingsList && ctx.openSettingsList() });
+        const setup = new Setup(ctx, { kick, isNight, sound, close: () => { mode = 'main'; kick(); }, openList: () => ctx.openSettingsList && ctx.openSettingsList() });
         const act = {
             map(n) {
                 if (settings.get('confirmMap') === false) { ctl.setMap(n); return; }
@@ -53,6 +56,8 @@ mgu.run({
             },
             valve(m) { ctl.setValve(m); kick(); },
             cooling(on) { ctl.setCooling(on); kick(); },
+            burble(on) { sound.set(on).catch((e) => log.warn('engine sound: ' + e)); kick(); },
+            burbleSetup() { mode = 'settings'; setup.tab = 'burble'; kick(); },
             // MG Flasher: ethanol changes what the tune fuels for, so it is asked first
             mgf(key, value) {
                 if (key === 'ethanol' && value === 1) {
@@ -82,7 +87,7 @@ mgu.run({
                 setup.draw(cv, bottom, v, u);
             } else {
                 D.draw(cv, bottom, v, {
-                    P, tempF: u.tf, coolant: d.coolant, oil: d.oil, hold: settings.get('hold') !== 'off', closeLimit: Number(settings.get('closeLimit')) || null, locked: confirm !== null || !!sheet, ethDraft,
+                    P, sound: v.tuner === 'mhd' || v.tuner === 'off' ? sound.view() : null, tempF: u.tf, coolant: d.coolant, oil: d.oil, hold: settings.get('hold') !== 'off', closeLimit: Number(settings.get('closeLimit')) || null, locked: confirm !== null || !!sheet, ethDraft,
                     rpm: d.rpm, held: { coolant: car.stale('coolant'), oil: car.stale('oil'), rpm: car.stale('rpm') },
                     names: [1, 2, 3, 4].map((i) => settings.display('map' + i)),
                 }, act);
@@ -102,6 +107,7 @@ mgu.run({
         if (ctx.ownSettings) ctx.ownSettings(() => { mode = mode === 'settings' ? 'main' : 'settings'; confirm = null; sheet = null; kick(); return null; });
         settings.onChange((k) => { if (k === 'tuner') { ctl.tunerChanged(); ethDraft = null; sheet = null; } isNight.reset(); kick(); });
         ctl.start().catch((e) => log.error('DME link: ' + (e && e.stack || e)));
+        sound.start().catch((e) => log.error('engine sound: ' + (e && e.stack || e)));
         log.info('Apex DME Controls started');
     },
 });

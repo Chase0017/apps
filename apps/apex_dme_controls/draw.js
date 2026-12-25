@@ -7,7 +7,8 @@
  *   draw(cv, bottom, v, opt, act)
  *     v    Control.view()
  *     opt  { P (gt3 palette), names [4], tempF, coolant, oil, rpm, held { coolant, oil, rpm } (dimmed with an amber dot), hold, closeLimit (rpm or null), locked (the confirm sheet is up: no taps) }
- *     act  { map(n), valve(mode), cooling(on), mgf(key, value), ethStep(d), ethApply() }
+ *            sound: Sound.view() on the MHD and Off pages (a burble switch under the valve), else null
+ *     act  { map(n), valve(mode), cooling(on), burble(on), burbleSetup(), mgf(key, value), ethStep(d), ethApply() }
  *
  * With MG Flasher picked the page is MG Flasher's own (mgfPage): Exhaust (valve, burble), Cooling (Max Cooling, radiator
  * flap, temperatures), Fuel and car (ethanol override and content, valet mode). Each control lights what the DME
@@ -61,7 +62,29 @@ function mapBox(cv, P, v, opt, act, bottom) {
     wrap(cv, msg, x + 14, ny, w - 28, 19, v.mapBlock || v.map.warn ? P.warm : P.dim);
 }
 
+/** MHD and Off: the valve and, under it, burbles on or off through iDrive's Engine sound setting (sound.js). */
+function exhaustBox(cv, P, v, opt, act, bottom) {
+    const [x, w] = COLS[1], s = opt.sound, bx = x + 12, bw = w - 24, bh = 92;
+    const y0 = gt3.section(cv, P, x, TOP, w, bottom - TOP, 'Exhaust', v.tuner === 'off' ? 'BMW job' : v.tuner.toUpperCase());
+    let y = y0 + 32;
+    const state = v.valve.warn ? 'not accepted' : v.valve.want === 'oem' ? 'the car decides' : v.valve.paused ? 'OEM above the limit' : opt.hold ? 'held' : 'for about 20 s';
+    label(cv, P, bx, y, bw, 'Valve', state, v.valve.warn || v.valve.paused);
+    group(cv, P, bx, y + 12, bw, bh, [['oem', 'OEM'], ['open', 'OPEN'], ['closed', 'CLOSED']], v.valve.want, null, !v.busy, (m) => act.valve(m), 'valve', 36);
+    const vn = v.valve.note && v.valve.warn ? v.valve.note
+        : v.valve.paused ? (opt.closeLimit ? 'Closes again below ' + (opt.closeLimit - 500) + ' rpm.' : 'No engine speed: closes again once there is one.') : null;
+    if (vn) wrap(cv, vn, bx + 2, y + bh + 36, bw - 4, 18, P.warm);
+    y += bh + 92;
+    const can = !s.block && s.pending === null;
+    label(cv, P, bx, y, bw, 'Burble', s.pending !== null ? 'sending' : s.name, s.pending !== null);
+    group(cv, P, bx, y + 12, bw, bh, [[true, 'ON'], [false, 'OFF']], s.block ? null : s.on, s.pending, can, (on) => act.burble(on), 'burble', 36);
+    if (/Settings/.test(s.block || '')) cv.target(bx, y + 8, bw, bh + 8, () => act.burbleSetup(), 'burble:setup', 3);
+    const msg = s.block ? s.block + (/Settings/.test(s.block) ? '. Tap to open it.' : '.') : s.note ? s.note + '.'
+        : 'Sets iDrive\'s Engine sound. Off is Reduced, which also quiets the speaker sound in Sport.';
+    wrap(cv, msg, bx + 2, y + bh + 38, bw - 4, 18, s.block || s.warn ? P.warm : P.dim);
+}
+
 function valveBox(cv, P, v, opt, act, bottom) {
+    if (opt.sound) { exhaustBox(cv, P, v, opt, act, bottom); return; }
     const [x, w] = COLS[1];
     const right = v.tuner === 'off' || (v.tuner === 'mgf' && v.mgfJob === 'bmw') ? 'BMW job' : v.tuner === 'mgf' ? 'MG Flasher' : v.tuner.toUpperCase();
     const y0 = gt3.section(cv, P, x, TOP, w, bottom - TOP, 'Exhaust valve', right);

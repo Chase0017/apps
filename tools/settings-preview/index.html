@@ -137,7 +137,7 @@ async function start() {
   for (const f of ['/shared/gt3ui.js', '/shared/sensors.js', '/shared/tz.js', '/shared/sun.js', '/shared/night.js', '/shared/visible.js', '/shared/page.js', '/kit/runtime/themes.js',
     '/apps/apex_telemetry/draw.js', '/apps/apex_telemetry/setup.js']) await src(f);
   if (app === 'apex_dme_controls') {
-    for (const f of ['main.js', 'control.js', 'draw.js', 'setup.js', 'bm3_protocol.js', 'bm3_profiles.js']) await src('/apps/apex_dme_controls/' + f);
+    for (const f of ['main.js', 'control.js', 'sound.js', 'draw.js', 'setup.js', 'bm3_protocol.js', 'bm3_profiles.js']) await src('/apps/apex_dme_controls/' + f);
     window.CAR = window.CAR || { rpm: 760, speed: 0, coolant: 96, oil: 104, demo: false };
     window.DME = window.DME || 'mhd'; window.SENT = [];
     // window.HELD = { coolant: true, ... }: values the car stopped sending (kit car.stale)
@@ -166,6 +166,11 @@ async function start() {
         if (sid === 0x2F && window.DME === 'mhd' && data.length === 2) return [0x6F].concat(data);
         return [0x7F, sid, 0x31];
       } }
+    // a stand-in Engine sound setting (its real values are unknown): window.SOUND, null = the car doesn't answer
+    if (window.SOUND === undefined) window.SOUND = { pretendMode: 'B' };
+    const soundFs = { readFileSync: () => { if (!window.SOUNDFILE) throw new Error('none'); return window.SOUNDFILE; }, writeFileSync: (f, s) => { window.SOUNDFILE = s; }, readFile: (f, e, cb) => cb(null, '{}') };
+    ctx.signals = { proxy: async (i) => ({ getValue: async () => { if (window.SOUND === null) throw new Error('timeout'); return /VSG/.test(i) ? { pretendAsd: 1 } : JSON.parse(JSON.stringify(window.SOUND)); } }),
+      onAvailable: async (p, fn) => fn(true), set: async (p, f, v) => { window.SENT.push('sound ' + JSON.stringify(v)); if (!window.SOUND_STUCK) window.SOUND = v; } };
     const diagMod = { Diag: FakeDiag, NRC: { 0x31: 'out of range' }, hex, replyTo: () => () => true };
     const mguMod = { run(impl) { impl.start(ctx); } };
     ctx.ownSettings = (fn) => { ctx.clicks.BTN_SETTINGS = fn; };
@@ -175,7 +180,7 @@ async function start() {
     if (window.__dmeTimer) clearInterval(window.__dmeTimer);
     const realSetInterval = window.setInterval;
     const reqMain = loader({ './kit/mgu': mguMod, './kit/gauges': gauges, './kit/themes': '/kit/runtime/themes.js', './kit/car': FakeCar, './kit/diag': diagMod,
-      './gt3ui': '/shared/gt3ui.js', './tz': '/shared/tz.js', './night': '/shared/night.js', './sun': '/shared/sun.js', './control': A + 'control.js', './draw': A + 'draw.js', './setup': A + 'setup.js', './bm3_protocol': A + 'bm3_protocol.js', './bm3_profiles': A + 'bm3_profiles.js', './main': A + 'main.js' });
+      './gt3ui': '/shared/gt3ui.js', './tz': '/shared/tz.js', './night': '/shared/night.js', './sun': '/shared/sun.js', './control': A + 'control.js', './sound': A + 'sound.js', fs: soundFs, path: { join: (...a) => a.join('/') }, './draw': A + 'draw.js', './setup': A + 'setup.js', './bm3_protocol': A + 'bm3_protocol.js', './bm3_profiles': A + 'bm3_profiles.js', './main': A + 'main.js' });
     window.setInterval = (fn, ms) => (window.__dmeTimer = realSetInterval(fn, ms));
     reqMain('./main');
     window.setInterval = realSetInterval;

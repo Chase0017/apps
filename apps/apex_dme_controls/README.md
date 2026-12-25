@@ -7,6 +7,7 @@ Cooling. No xDrive control, on purpose. Design: `design/dme-controls-v1/`.
 |---|---|---|
 | Engine map | Maps 1 to 4, with your names on them. A confirm sheet first (setting). | MHD or BM3, engine running (moving or stopped) |
 | Exhaust valve | OEM (the car decides), OPEN, CLOSED | Nothing: BMW's own job works on a stock DME too |
+| Burble (MHD and Off pages) | ON / OFF through iDrive's Engine sound setting | Set up once in Settings, Burble. **Not yet tried on a car** |
 | Max cooling | ON / OFF, with coolant, oil and engine speed under it | MHD, engine running (over 500 rpm) to turn it on |
 
 Opening the app sends nothing (with BM3 picked it reads the ROM and the active map). A command leaves only on a press,
@@ -45,7 +46,14 @@ The states are read again every 10 s, so a change made in MG Flasher's app shows
 tune fuels for, so it asks first. Burble buttons follow MG Flasher's slots: OEM, Custom (set when flashed), 20 %, 40 %, 70 %, Off. Map switching stays on MG Flasher's Custom Code Menu
 (the cruise control buttons on the steering wheel).
 
+**Burble on the MHD and Off pages** doesn't talk to the DME: it changes iDrive's own Engine sound setting
+(`EngineSoundConfiguration.operationIndividualizationEngineSound`). Off is Reduced; On is Sporty or Depending on
+driving mode (setting). On Chase's MHD tune that stops and starts the burbles; on an untuned car it changes the engine
+sound and may not stop them. Reduced also quiets the speaker sound (ASD) in Sport. What the setting's values look like
+isn't published, so the app learns them: pick each choice in iDrive once and save it in Settings, Burble. Only a value
+the car itself gave is written back, and the buttons light what the car reads. Checks: `node tools/test_sound.js`.
+
 ## Settings (the header's Settings tab)
 
 Tuning (Off / MHD / BM3 / MG Flasher, confirm map switch), Maps (a name per map), Units (US / Metric, temperature and speed each), Valve
-& cooling (valve at every start, hold, close limit), System (box colour, about, BMW's plain list).
+& cooling (valve at every start, hold, close limit), Burble (what On means, saving the Engine sound choices), System (box colour, about, BMW's plain list).

@@ -2,7 +2,7 @@
  "id": "apex_dme_controls",
  "title": "Apex DME Controls",
  "description": "One GT3 page on the center screen: engine map switching (MHD or BM3), the exhaust valve (OEM, open, closed) and MHD's Max Cooling. Maps switch on the fly with the engine running. No xDrive control",
- "version": "0.6.3",
+ "version": "0.7.0",
  "vendor": "custom",
  "loggingId": "OAD1",
  "iconGlyph": "DME",
@@ -23,6 +23,16 @@
   "de.bmw.infrastructure.VehicleInformation": {
    "statusGearboxDrive": "s",
    "DataPowerTrain2": "s"
+  },
+  "de.bmw.powertrain.enginesound.EngineSoundConfiguration": {
+   "_optional": "the burble switch on the MHD and Off pages",
+   "_instances": "*",
+   "operationIndividualizationEngineSound": "rw"
+  },
+  "de.bmw.infotainment.vehicle.VSGSwitch": {
+   "_optional": "the ASD setting shown in Settings, Burble",
+   "_instances": "*",
+   "personalizationASD": "r"
   },
   "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
    "_instances": "SystemFunctionsInternalTasuInst1",
@@ -56,11 +66,11 @@
    "options": [
     [
      "off",
-     "Off (exhaust valve only)"
+     "Off (exhaust valve, burble)"
     ],
     [
      "mhd",
-     "MHD: map, valve, Max Cooling"
+     "MHD: map, valve, burble, Max Cooling"
     ],
     [
      "bm3",
@@ -1167,6 +1177,22 @@
     [
      "closed",
      "Closed"
+    ]
+   ]
+  },
+  {
+   "key": "burbleOn",
+   "label": "Burble on means (iDrive Engine sound)",
+   "type": "choice",
+   "default": "sport",
+   "options": [
+    [
+     "sport",
+     "Sporty"
+    ],
+    [
+     "auto",
+     "Depending on driving mode"
     ]
    ]
   },
