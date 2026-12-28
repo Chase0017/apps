@@ -166,11 +166,14 @@ async function start() {
         if (sid === 0x2F && window.DME === 'mhd' && data.length === 2) return [0x6F].concat(data);
         return [0x7F, sid, 0x31];
       } }
-    // a stand-in Engine sound setting (its real values are unknown): window.SOUND, null = the car doesn't answer
-    if (window.SOUND === undefined) window.SOUND = { pretendMode: 'B' };
-    const soundFs = { readFileSync: () => { if (!window.SOUNDFILE) throw new Error('none'); return window.SOUNDFILE; }, writeFileSync: (f, s) => { window.SOUNDFILE = s; }, readFile: (f, e, cb) => cb(null, '{}') };
-    ctx.signals = { proxy: async (i) => ({ getValue: async () => { if (window.SOUND === null) throw new Error('timeout'); return /VSG/.test(i) ? { pretendAsd: 1 } : JSON.parse(JSON.stringify(window.SOUND)); } }),
-      onAvailable: async (p, fn) => fn(true), set: async (p, f, v) => { window.SENT.push('sound ' + JSON.stringify(v)); if (!window.SOUND_STUCK) window.SOUND = v; } };
+    // a stand-in Engine sound setting with made-up value names (the real ones are unknown): window.SOUND = { id (getter, 0 = write-only), refuse }
+    const SND = window.SOUND = window.SOUND || { id: 0 }, SI = 'de.bmw.powertrain.enginesound.EngineSoundConfiguration';
+    const sndEnum = { type: 'enum', items: { PRETEND_DRIVING_MODE: 1, PRETEND_SPORT: 2, PRETEND_BALANCED: 3, PRETEND_REDUCED: 4, SIGNAL_UNBEFUELLT: 15 } };
+    const sndCat = () => ({ datatypes: { O: { type: 'struct', members: [{ name: 'pretendSound', dataRef: 'E' }] }, E: sndEnum }, interfaces: { [SI]: { fields: { operationIndividualizationEngineSound: { getter: { id: SND.id }, setter: { id: 2 }, dataRef: 'O' } } },
+      'de.bmw.infotainment.vehicle.VSGSwitch': { fields: { personalizationASD: { getter: { id: 0 }, setter: { id: 2 }, dataRef: 'E' } } } } });
+    const soundFs = { readFileSync: () => { if (!window.SOUNDFILE) throw new Error('none'); return window.SOUNDFILE; }, writeFileSync: (f, s) => { window.SOUNDFILE = s; }, readFile: (f, e, cb) => cb(null, JSON.stringify(sndCat())) };
+    ctx.signals = { proxy: async () => ({ getValue: async () => SND.value }), onAvailable: async (p, fn) => fn(true),
+      set: async (p, f, v) => { window.SENT.push('sound ' + JSON.stringify(v)); if (SND.refuse) throw new Error('refused'); SND.value = v; } };
     const diagMod = { Diag: FakeDiag, NRC: { 0x31: 'out of range' }, hex, replyTo: () => () => true };
     const mguMod = { run(impl) { impl.start(ctx); } };
     ctx.ownSettings = (fn) => { ctx.clicks.BTN_SETTINGS = fn; };

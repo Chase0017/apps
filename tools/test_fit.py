@@ -7,11 +7,16 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'kit', 'tools'))
 import build  # noqa: E402
 
-SOUND, ASD = 'de.bmw.powertrain.enginesound.EngineSoundConfiguration', 'de.bmw.infotainment.vehicle.VSGSwitch'
-# a stand-in for the firmware's bundle: a generator that refuses what the test tells it to
+SOUND = 'de.bmw.powertrain.enginesound.EngineSoundConfiguration'
+CAR = 'de.bmw.infotainment.vehicle.CDS'
+UID = '12239'
+# a stand-in for the firmware's bundle: it refuses an access with id 0, a uid the catalog doesn't know, and what the test tells it to
 BUNDLE = '''(function(m,c,e){function r(n){var x={exports:{}};m[n][0](r,x,x.exports);return x.exports}return r})({
 1:[function(require,module,exports){},{"someip-interfaces-generator/IFConfigGenerator":2,"someip-interfaces-generator/AclGenerator":3}],
-2:[function(require,module,exports){exports.generate=function(db,m){(db.refuse||[]).forEach(function(i){if(m.proxies[i])throw new Error("generator says no to "+i.split(".").pop())});return {}}},{}],
+2:[function(require,module,exports){exports.generate=function(db,m){(db.refuse||[]).forEach(function(i){if(m.proxies[i])throw new Error("generator says no to "+i.split(".").pop())});
+Object.keys(m.proxies).forEach(function(i){var p=m.proxies[i],f=(db.interfaces[i]||{}).fields||{},ids=db.instanceIDs[i];
+[].concat(p.instances||[]).forEach(function(n){if(n!=="*"&&ids&&!ids[n])throw new Error("no instance "+n+" of "+i)});
+Object.keys(p.attributes||{}).forEach(function(a){p.attributes[a].split("").forEach(function(c){var k={r:"getter",s:"notifier",w:"setter"}[c];if(f[a]&&(!f[a][k]||!f[a][k].id))throw new Error("Requested "+k+" for "+a+" but none available")})})});return {}}},{}],
 3:[function(require,module,exports){exports.generate=function(){return {offers:[],requests:[]}}},{}]},{},[1]);'''
 
 
@@ -27,11 +32,14 @@ def catalog_for(specs):
             e = ifs.setdefault(i, {'fields': {}, 'methods': {}, 'events': {}})
             for k, v in f.items():
                 if k[0] != '_':
-                    e['fields'].setdefault(k, {}).update({n: {} for c, n in (('r', 'getter'), ('s', 'notifier'), ('w', 'setter')) if c in v})
+                    e['fields'].setdefault(k, {}).update({n: {'id': 1} for c, n in (('r', 'getter'), ('s', 'notifier'), ('w', 'setter')) if c in v})
             e['methods'].update({m: {} for m in f.get('_methods', [])})
             e['events'].update({m: {} for m in f.get('_broadcasts', [])})
             n = f.get('_instances', '1')
             ids.setdefault(i, {}).update({'1' if n == '*' else n: 1})
+    for i, e in build.PLATFORM_PROXIES.items():      # the platform's own: an instance per app uid
+        if '${userId}' in json.dumps(e):
+            ids[i] = {'12201': 9, UID: 10}
     return {'interfaces': ifs, 'instanceIDs': ids}
 
 
@@ -61,20 +69,26 @@ with tempfile.TemporaryDirectory() as d:
 
     c = copy.deepcopy(full); c['instanceIDs'][SOUND] = {'Front': 3, 'Rear': 0}      # another instance name
     assert run(dme, c, d)[0][SOUND]['instances'] == ['Front']
-    c = copy.deepcopy(full); del c['instanceIDs'][ASD]                              # no instance at all
+    field = 'operationIndividualizationEngineSound'
+    c = copy.deepcopy(full); c['interfaces'][SOUND]['fields'][field]['getter'] = {'id': 0}      # write-only, as 0.7.0 met it
     p, miss, ref = run(dme, c, d)
-    assert ASD not in p and SOUND in p and len(p) == n - 1 and list(miss) == [ASD + ': no instance']
-    c = copy.deepcopy(full); del c['interfaces'][SOUND]                             # not on this car
+    assert p[SOUND]['attributes'] == {field: 'w'} and not ref and list(miss) == [SOUND + ': ' + field + ' (r)'], (miss, ref)
+    c['interfaces'][SOUND]['fields'][field]['setter'] = {'id': 0}                   # no access at all
     p, miss, ref = run(dme, c, d)
     assert SOUND not in p and len(p) == n - 1
-    c = copy.deepcopy(full); c['refuse'] = [ASD, SOUND]                             # refused for a reason of BMW's own
+    c = copy.deepcopy(full); del c['instanceIDs'][SOUND]                            # no instance at all
+    assert SOUND not in run(dme, c, d)[0]
+    c = copy.deepcopy(full); del c['interfaces'][SOUND]                             # not on this car
+    assert SOUND not in run(dme, c, d)[0]
+    c = copy.deepcopy(full); c['refuse'] = [SOUND]                                  # refused for a reason of BMW's own
     p, miss, ref = run(dme, c, d)
-    assert len(p) == n - 2 and ref == {ASD: 'generator says no to VSGSwitch', SOUND: 'generator says no to EngineSoundConfiguration'}, ref
-    c['refuse'] = ['de.bmw.infotainment.vehicle.CDS']                               # a needed one: left for the installer to say
-    p, miss, ref = run(dme, c, d)
-    assert len(p) == n and not ref
-    open(os.environ['OAP_APPMGMT'], 'w').write('something else')                    # an unknown firmware: nothing is taken out
-    c['refuse'] = [ASD]
-    p, miss, ref = run(dme, c, d)
-    assert len(p) == n and not ref
+    assert len(p) == n - 1 and ref == {SOUND: 'generator says no to EngineSoundConfiguration'}, ref
+    # the check can't run: the signal no car has taken yet goes, so the app installs as 0.6.3 did; proven ones stay
+    open(os.environ['OAP_APPMGMT'], 'w').write('something else')
+    p, miss, ref = run(dme, full, d)
+    assert SOUND not in p and len(p) == n - 1 and 'not checked' in ref[SOUND]
+    old = copy.deepcopy(dme); del old['signals'][SOUND]
+    assert p == build.manifest_for(old)['proxies']
+    tel = spec_of('apex_telemetry')
+    assert run(tel, full, d)[0].keys() == build.manifest_for(copy.deepcopy(tel))['proxies'].keys()
 print('Signal check: all checks passed (%s)' % ', '.join(apps))

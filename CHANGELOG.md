@@ -4,6 +4,12 @@ Newest first. Dates are when the build was pushed.
 
 ## Dec 28 2026
 
+- **Apex DME Controls 0.7.2: installs again** (Chase's photo of the Store: `UPDATE_FAILED: generateSomeipInterfaces`, the step that sets up an app's signals). 0.7.1 didn't fix it.
+  - **Likely cause:** the car's list gives an access that doesn't exist the id 0, which BMW's installer refuses the whole app for (found by aurelmarius' media probe on another signal). Our search counted it as readable. The Engine sound setting is probably write-only.
+  - **The build** now treats id 0 as no access. 0.7.1's check with BMW's installer code used an app number the car doesn't know, so it most likely skipped itself; it now uses one from the car's list. If the check still can't run, a signal no car has accepted yet is left out, and the app installs as 0.6.3 did.
+  - **The burble switch no longer needs to read the setting.** The car's list names the values it takes: Settings, Burble offers those names, each tried once while looking at iDrive's menu. Where the car can't be asked, the page says what was sent.
+  - The ASD signal is no longer asked for, only described on the Burble tab.
+- **Apex Light Controls 0.1.3:** Car signals no longer shows an access with id 0 as readable or settable.
 - **Apex Light Controls 0.1.2: a Settable tab in Car signals.** Chase's photos show no signal named after Daytime driving lights: only the light switch's button and a read-only status. The Engine sound setting turned out to be named "Individualization" and ASD "personalization", so the new tab lists every signal named that way and every exterior light signal, only those that can be set, lights first. Names only, as before.
 - **Apex DME Controls 0.7.1: a refused signal no longer blocks the install** (Chase: 0.7.0 wouldn't install). 0.7.0 added two signals, and the head unit's installer refuses a whole app for one it doesn't accept. The exact reason wasn't seen.
   - The build, which runs on the car, now compares each app's signals with the car's own list (from bimmer-lab's kit, MIT) and then asks BMW's own installer code about each optional one. One it would refuse is left out and the rest installs.

@@ -27,6 +27,8 @@ const TOPICS = [
 ];
 const RAW_MAX = 1400, MAX = 60;
 
+/** An access with id 0 is none: the car lists it, but BMW's installer refuses an app that asks for it. */
+const has = (o) => !!o && !(typeof o === 'object' && Number(o.id) === 0 && o.id !== undefined);
 const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
 
 /** The entry as text, then each type it names, looked up in the list's other sections (two levels deep). */
@@ -80,8 +82,8 @@ function find(cat) {
                     const menu = byMenu(t, e);
                     if (!menu && !fits(t, name) && !fits(t, short)) return;
                     if (t.not && t.not.test(name + ' ' + short)) return;
-                    if (t.settable && g[1] !== 'method' && !(g[1] === 'field' && isObj(e) && e.setter)) return;
-                    out[t.id].push({ iface, name, why: menu ? 'menu' : 'name', kind: g[1], access: g[1] === 'field' && isObj(e) ? (e.getter ? 'r' : '') + (e.notifier ? 's' : '') + (e.setter ? 'w' : '') : '',
+                    if (t.settable && g[1] !== 'method' && !(g[1] === 'field' && isObj(e) && has(e.setter))) return;
+                    out[t.id].push({ iface, name, why: menu ? 'menu' : 'name', kind: g[1], access: g[1] === 'field' && isObj(e) ? (has(e.getter) ? 'r' : '') + (has(e.notifier) ? 's' : '') + (has(e.setter) ? 'w' : '') : '',
                         inst: inst[iface] === undefined ? '' : JSON.stringify(inst[iface]).slice(0, 80), entry: e });
                 });
             });

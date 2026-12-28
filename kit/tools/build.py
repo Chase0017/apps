@@ -353,6 +353,10 @@ def fit_to_unit(manifest, spec, catalog=None):
             return set(x)
         return {e.get('name') for e in (x or []) if isinstance(e, dict)}
 
+    def can(access):
+        """bmw-cluster: an access with id 0 is none, and BMW's generator refuses the whole app for asking it (0.7.0)."""
+        return access is not None and not (isinstance(access, dict) and access.get('id', 1) in (0, '0', None))
+
     for iface in list(signals):
         entry = proxies.get(iface)
         if entry is None:
@@ -397,7 +401,7 @@ def fit_to_unit(manifest, spec, catalog=None):
                 f = fields.get(n)
                 if not isinstance(f, dict) or not isinstance(mode, str):
                     continue
-                left = ''.join(c for c in mode if {'r': 'getter', 's': 'notifier', 'w': 'setter'}.get(c, '') in f or c not in 'rsw')
+                left = ''.join(c for c in mode if c not in 'rsw' or can(f.get({'r': 'getter', 's': 'notifier', 'w': 'setter'}[c])))
                 if left != mode:
                     gone.append('%s (%s)' % (n, ''.join(c for c in mode if c not in left)))
                     if left:
@@ -430,25 +434,32 @@ def fit_to_unit(manifest, spec, catalog=None):
 
 def ask_generator(manifest, spec, catalog=None):
     """bmw-cluster: takes out of manifest (in place) each "_optional" interface BMW's own generator refuses on this
-    head unit (oapgen/check.js), so one of them can't keep the whole app from installing. Returns {interface: the
-    generator's reason}; {} off the head unit or when the check can't run: it never stops a build."""
+    head unit (oapgen/check.js), so one of them can't keep the whole app from installing. When the check can't run,
+    the ones app.json also marks "_unproven" (never installed on a car yet) go too; the others stay as asked.
+    Returns {interface: the reason}; {} off the head unit. It never stops a build."""
     path = catalog or UNIT_CATALOG
-    optional = [i for i, f in spec.get('signals', {}).items() if isinstance(f, dict) and f.get('_optional') and i in manifest['proxies']]
-    node = os.environ.get('NODE') or shutil.which('node') or '/usr/bin/node'
-    if not optional or not os.path.isfile(path) or not os.path.exists(node):
+    signals = {i: f for i, f in spec.get('signals', {}).items() if isinstance(f, dict) and f.get('_optional') and i in manifest['proxies']}
+    if not signals or not os.path.isfile(path):
         return {}
+    why = None
+    refused = {}
     try:
+        node = os.environ.get('NODE') or shutil.which('node') or '/usr/bin/node'
         with tempfile.TemporaryDirectory(prefix='mgu-signals-') as d:
             mf, of, rf = (os.path.join(d, n) for n in ('manifest.json', 'optional.json', 'result.json'))
-            for f, o in ((mf, manifest), (of, optional)):
+            for f, o in ((mf, manifest), (of, list(signals))):
                 with open(f, 'w', encoding='utf-8') as h:
                     json.dump(o, h)
             subprocess.run([node, os.path.join(HERE, 'oapgen', 'check.js'), path, mf, of, rf], timeout=120)
             with open(rf, encoding='utf-8') as h:
-                refused = json.load(h)
+                res = json.load(h)
+        refused = res['refused']
+        why = None if res['ran'] else res.get('why') or 'no reason given'
     except Exception as e:  # noqa: BLE001
-        print('  signal check: not run (%s)' % e)
-        return {}
+        why = str(e) or 'no reason given'
+    if why:
+        print('  signal check: not run (%s)' % why)
+        refused = {i: 'not checked, ' + why for i, f in signals.items() if f.get('_unproven')}
     for i in refused:
         manifest['proxies'].pop(i, None)
     return refused

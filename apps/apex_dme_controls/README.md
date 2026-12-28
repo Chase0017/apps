@@ -49,11 +49,12 @@ tune fuels for, so it asks first. Burble buttons follow MG Flasher's slots: OEM,
 **Burble on the MHD and Off pages** doesn't talk to the DME: it changes iDrive's own Engine sound setting
 (`EngineSoundConfiguration.operationIndividualizationEngineSound`). Off is Reduced; On is Sporty or Depending on
 driving mode (setting). On Chase's MHD tune that stops and starts the burbles; on an untuned car it changes the engine
-sound and may not stop them. Reduced also quiets the speaker sound (ASD) in Sport. What the setting's values look like
-isn't published, so the app learns them: pick each choice in iDrive once and save it in Settings, Burble. Only a value
-the car itself gave is written back, and the buttons light what the car reads. Checks: `node tools/test_sound.js`.
+sound and may not stop them. Reduced also quiets the speaker sound (ASD) in Sport. The car's own signal
+list names the values the setting can take, but not which one is which iDrive choice, so each is tried once in
+Settings, Burble while looking at iDrive's menu. The setting seems to be write-only: the buttons then light what was
+last sent since the app started, and say so. Checks: `node tools/test_sound.js`.
 
 ## Settings (the header's Settings tab)
 
 Tuning (Off / MHD / BM3 / MG Flasher, confirm map switch), Maps (a name per map), Units (US / Metric, temperature and speed each), Valve
-& cooling (valve at every start, hold, close limit), Burble (what On means, saving the Engine sound choices), System (box colour, about, BMW's plain list).
+& cooling (valve at every start, hold, close limit), Burble (what On means, trying the Engine sound choices), System (box colour, about, BMW's plain list).
