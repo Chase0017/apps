@@ -2,6 +2,13 @@
 
 Newest first. Dates are when the build was pushed.
 
+## Dec 28 2026
+
+- **Apex DME Controls 0.7.1: a refused signal no longer blocks the install** (Chase: 0.7.0 wouldn't install). 0.7.0 added two signals, and the head unit's installer refuses a whole app for one it doesn't accept. The exact reason wasn't seen.
+  - The build, which runs on the car, now compares each app's signals with the car's own list (from bimmer-lab's kit, MIT) and then asks BMW's own installer code about each optional one. One it would refuse is left out and the rest installs.
+  - If the Engine sound setting is left out, Settings, Burble says why, in the installer's words. The burble switch then stays off; everything else works.
+  - `kit/` changed, so every app shows an update. Nothing else in them changes. Tested on a pretend head unit (`tools/test_fit.py`), not yet on the car.
+
 ## Dec 25 2026
 
 - **Apex DME Controls 0.7.0: burble On / Off on the MHD and Off pages** (Chase), through iDrive's Engine sound setting, whose name his Car signals photos gave. Off is Reduced; On is Sporty or Depending on driving mode, picked in Settings, Burble.

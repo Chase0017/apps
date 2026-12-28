@@ -48,8 +48,13 @@ class Sound {
     async start() {
         let ids = {};
         try { ids = JSON.parse(await new Promise((res, rej) => fs.readFile(this.catalog, 'utf8', (e, s) => (e ? rej(e) : res(s))))).instanceIDs || {}; } catch (e) { this.log.warn('engine sound: signal list: ' + errText(e)); }
+        // what the build left out because this head unit's installer would refuse the app with it (kit/tools/build.py)
+        let left = [];
+        try { left = Object.keys(JSON.parse(fs.readFileSync(path.join(__dirname, 'kit', 'missing-interfaces.json'), 'utf8'))); } catch (e) { /* nothing */ }
         for (const s of [this.main, this.asd]) {
-            const list = Object.keys(ids[s.iface] || {}), inst = !list.length || list.indexOf('1') >= 0 ? '1' : list[0];
+            const gone = left.find((k) => k.indexOf(s.iface) === 0);
+            if (gone) { s.error = 'left out at install, ' + (gone.slice(s.iface.length + 2) || 'not on this head unit'); this.log.warn('engine sound: ' + s.field + ' ' + s.error); continue; }
+            const named = ids[s.iface] || {}, list = Object.keys(named).filter((k) => named[k]), inst = !list.length || list.indexOf('1') >= 0 ? '1' : list[0];
             try {
                 s.p = await this.ctx.signals.proxy(s.iface, inst);
                 s.error = 'no answer yet';
