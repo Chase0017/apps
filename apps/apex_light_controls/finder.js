@@ -21,6 +21,9 @@ const TOPICS = [
         // its neighbours in Exterior lighting: One-touch turn signal, Welcome and goodbye, Door handle lights
         near: /(one_?touch|comfort|tip|triple)_?(turn|blink|flash|indicat)|tipp?blink|(welcome|goodbye)_?(light|scen)|door_?handle_?(light|illum)|(light|illum)\w*door_?handle/i },
     { id: 'clock', name: 'Car clock', re: /time_?zone|local_?time|date_?(and_?)?time|time_?(and_?)?date|(status|current|display)_?time(?![a-z])/i, re2: /UTC|Utc/ },
+    // Daytime driving lights isn't in the list under its own name (Chase's photos, Dec 28 2026). Engine sound turned out to be
+    // "operationIndividualization...", ASD "personalization...": so every settable one named like that, and every settable light
+    { id: 'more', name: 'Settable', settable: true, re: /individuali[sz]|personali[sz]|light|lamp|licht|leucht/i, re2: /FRL|KFL/, not: /ambient|ambiente|interior|highlight|backlight|lightprofile|twilight/i, first: /light|lamp|licht|leucht/i },
 ];
 const RAW_MAX = 1400, MAX = 60;
 
@@ -65,7 +68,7 @@ function find(cat) {
     });
     const byMenu = (t, e) => { const m = menus[t.id]; if (!m) return false; if (m.all(e)) return true; if (!m.types.length) return false; const s = JSON.stringify(e) || ''; return m.types.some((k) => s.indexOf(k) >= 0); };
     // what an app could set comes first
-    const rank = (h) => (h.why === 'menu' ? -1 : h.access.indexOf('w') >= 0 ? 0 : h.kind === 'method' ? 1 : 2);
+    const rank = (h, t) => (t.first && !t.first.test(h.name + ' ' + h.iface.split('.').pop()) ? 10 : 0) + (h.why === 'menu' ? -1 : h.access.indexOf('w') >= 0 ? 0 : h.kind === 'method' ? 1 : 2);
     Object.keys(ifs).sort().forEach((iface) => {
         const d = ifs[iface], short = iface.split('.').pop();
         if (!isObj(d)) return;
@@ -76,6 +79,8 @@ function find(cat) {
                 TOPICS.forEach((t) => {
                     const menu = byMenu(t, e);
                     if (!menu && !fits(t, name) && !fits(t, short)) return;
+                    if (t.not && t.not.test(name + ' ' + short)) return;
+                    if (t.settable && g[1] !== 'method' && !(g[1] === 'field' && isObj(e) && e.setter)) return;
                     out[t.id].push({ iface, name, why: menu ? 'menu' : 'name', kind: g[1], access: g[1] === 'field' && isObj(e) ? (e.getter ? 'r' : '') + (e.notifier ? 's' : '') + (e.setter ? 'w' : '') : '',
                         inst: inst[iface] === undefined ? '' : JSON.stringify(inst[iface]).slice(0, 80), entry: e });
                 });
@@ -83,7 +88,7 @@ function find(cat) {
         });
     });
     TOPICS.forEach((t) => {
-        out[t.id] = out[t.id].map((h, i) => [h, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).slice(0, MAX).map((x) => x[0]);
+        out[t.id] = out[t.id].map((h, i) => [h, i]).sort((a, b) => rank(a[0], t) - rank(b[0], t) || a[1] - b[1]).slice(0, MAX).map((x) => x[0]);
         out[t.id].forEach((h) => { h.raw = describe(cat, h.entry); delete h.entry; });
     });
     return out;

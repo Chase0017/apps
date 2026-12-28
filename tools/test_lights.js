@@ -113,6 +113,10 @@ const own = (c) => [0x43, 0x44].every((a) => JSON.stringify(c.ch[a]) === JSON.st
     const m = finder.find({ enums: { E7: { DRIVING_MODE: 0, SPORTY: 1, BALANCED: 2, REDUCED: 3 }, E8: { REDUCED: 1 } }, interfaces: { 'x.Y': { fields: { setupA: { getter: 1, setter: 2, type: 'E7' }, setupB: { getter: 1, type: 'E8' } } },
         'x.L': { fields: { oneTouchTurnSignal: { getter: 1 }, doorHandleLight: { getter: 1 } } } } });
     assert.deepStrictEqual(m.sound.map((x) => x.name), ['setupA']); assert.strictEqual(m.sound[0].why, 'menu'); assert.strictEqual(m.drl.length, 2);
+    // Settable: lights first, then the personal settings; nothing that can't be set, no interior light
+    const mo = finder.find({ interfaces: { 'x.A': { fields: { personalizationSeat: { getter: 1, setter: 2 }, statusHeadlamp: { getter: 1, notifier: 2 }, ambientLightColour: { setter: 1 } } },
+        'x.B': { fields: { operationIndividualizationDayLamp: { getter: 1, setter: 2 } }, methods: { setFogLight: {} }, events: { lightChanged: {} } } } });
+    assert.deepStrictEqual(mo.more.map((x) => x.name), ['operationIndividualizationDayLamp', 'setFogLight', 'personalizationSeat']);
     await assert.rejects(finder.read('/nowhere/x.json'), /no signal list/);
     console.log('Apex Light Controls: all checks passed');
 })().catch((e) => { console.error(e); process.exit(1); });

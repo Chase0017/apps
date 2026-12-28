@@ -4,6 +4,7 @@ Newest first. Dates are when the build was pushed.
 
 ## Dec 28 2026
 
+- **Apex Light Controls 0.1.2: a Settable tab in Car signals.** Chase's photos show no signal named after Daytime driving lights: only the light switch's button and a read-only status. The Engine sound setting turned out to be named "Individualization" and ASD "personalization", so the new tab lists every signal named that way and every exterior light signal, only those that can be set, lights first. Names only, as before.
 - **Apex DME Controls 0.7.1: a refused signal no longer blocks the install** (Chase: 0.7.0 wouldn't install). 0.7.0 added two signals, and the head unit's installer refuses a whole app for one it doesn't accept. The exact reason wasn't seen.
   - The build, which runs on the car, now compares each app's signals with the car's own list (from bimmer-lab's kit, MIT) and then asks BMW's own installer code about each optional one. One it would refuse is left out and the rest installs.
   - If the Engine sound setting is left out, Settings, Burble says why, in the installer's words. The burble switch then stays off; everything else works.
