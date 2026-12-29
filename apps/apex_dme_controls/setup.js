@@ -136,30 +136,33 @@ class Setup {
         gt3.row(cv, P, rx, y + 74, w, 74, 'Off', 'Always allowed');
     }
 
-    /** iDrive's Engine sound as the burble switch: what On means, and which of the car's names is which choice. */
+    /** iDrive's Engine sound as the burble switch: what On means, which signal, and which of the car's names is which choice. */
     burble(cv, bottom, v) {
-        const P = this.P, w = 800, x = CX, S = this.opts.sound, s = S.view(), H = 62, ready = !s.error && s.pending === null;
-        const y = gt3.section(cv, P, x, 50, w, 30 + 4 * H, 'Burble switch', 'MHD and Off pages');
+        const P = this.P, w = 800, x = CX, S = this.opts.sound, s = S.view(), H = 56, h = 30 + 5 * H, ready = !s.error && s.pending === null, idle = s.pending === null;
+        const y = gt3.section(cv, P, x, 50, w, h, 'Burble switch', 'MHD and Off pages');
         const cy = gt3.row(cv, P, x, y, w, H, 'On means', 'Off is always Reduced', true);
         gt3.seg(cv, P, x + w - 14, cy, [['sport', 'Sporty'], ['auto', 'Driving mode']], S.onChoice(), (val) => this.set('burbleOn', val), 'burbleOn', 21);
+        const sy = gt3.row(cv, P, x, y + H, w, H, 'Car signal', ' ');
+        gt3.fit(cv, s.source ? s.source + (s.error ? '' : s.up ? ' · on offer' : ' · not on offer') : 'none', x + 16, y + H + 47, 17, w - 270, s.up ? P.ok : P.dim);
+        gt3.stepper(cv, P, x + w - 14, sy, s.sources ? (s.sourceAt + 1) + ' / ' + s.sources : '--', idle && s.sources > 1 ? () => S.stepSource(-1) : null, idle && s.sources > 1 ? () => S.stepSource(1) : null, 'burbleSource', 90);
         CHOICES.forEach((c, i) => {
-            const id = c[0], got = !!s.saved[id], ry = y + (i + 1) * H, n = s.values.indexOf(s.at[id]);
+            const id = c[0], got = !!s.saved[id], ry = y + (i + 2) * H, n = s.values.indexOf(s.at[id]);
             const cy2 = gt3.row(cv, P, x, ry, w, H, c[1], ' ');
-            gt3.fit(cv, s.at[id] ? (got ? 'Tried: ' : 'Not tried: ') + s.at[id] : 'No value yet', x + 16, ry + 50, 17, w - 380, got ? P.ok : P.dim);
+            gt3.fit(cv, s.at[id] ? (got ? 'Tried: ' : 'Not tried: ') + s.at[id] : 'No value yet', x + 16, ry + 47, 17, w - 380, got ? P.ok : P.dim);
             const bw = gt3.tw(cv, 'TRY IT', 19) + 36;
-            gt3.button(cv, P, x + w - 14 - bw, ry + 11, 'Try it', ready && n >= 0 ? () => { S.tryIt(id); } : null, 'try:' + id, got, 19);
-            gt3.stepper(cv, P, x + w - 14 - bw - 20, cy2, n < 0 ? '--' : (n + 1) + ' / ' + s.values.length, ready && n >= 0 ? () => S.step(id, -1) : null, ready && n >= 0 ? () => S.step(id, 1) : null, 'burble:' + id, 90);
+            gt3.button(cv, P, x + w - 14 - bw, ry + 8, 'Try it', ready && n >= 0 ? () => { S.tryIt(id); } : null, 'try:' + id, got, 19);
+            gt3.stepper(cv, P, x + w - 14 - bw - 20, cy2, n < 0 ? '--' : (n + 1) + ' / ' + s.values.length, idle && n >= 0 ? () => S.step(id, -1) : null, idle && n >= 0 ? () => S.step(id, 1) : null, 'burble:' + id, 90);
         });
-        const ny = 50 + 30 + 4 * H + 26, msg = s.pending !== null ? 'Sending...' : s.note || (s.error ? 'Not available: ' + s.error : null);
+        const ny = 50 + h + 26, msg = s.pending !== null ? 'Sending...' : s.note || (s.error ? 'Not available: ' + s.error : null);
         if (msg) gt3.fit(cv, msg, x + 4, ny, 21, w - 8, s.pending === null && (s.warn || (s.error && !s.note)) ? P.warm : P.ok);
-        gt3.txt(cv, 'ENGINE SOUND IN THE CAR\'S LIST', x + 4, ny + 28, 17, P.dim);
-        this.raw(cv, s.text || 'not read', x + 4, ny + 50, w - 8, P.text, 4);
+        gt3.txt(cv, 'THIS SIGNAL IN THE CAR\'S LIST', x + 4, ny + 26, 17, P.dim);
+        this.raw(cv, s.text || 'not read', x + 4, ny + 47, w - 8, P.text, 4);
         const rx = x + w + 16, rw = CR - rx;
-        gt3.section(cv, P, rx, 50, rw, 30 + 4 * H, 'Set up once');
-        ['1. Tap Try it next to Reduced.', '2. Look at Engine sound in iDrive.', '3. If it isn\'t Reduced, step to the', '    next one with + and try again.', '4. Do the same for the other two.'].forEach((t, i) => gt3.fit(cv, t, rx + 16, 50 + 30 + 32 + i * 29, 21, rw - 32, P.text));
-        if (Object.keys(s.saved).length) gt3.button(cv, P, rx + 16, 50 + 30 + 4 * H - 50, 'Start over', () => S.forget(), 'burbleForget', true, 17);
-        gt3.txt(cv, 'ASD IN THE CAR\'S LIST, NOT USED', rx + 4, ny + 28, 17, P.dim);
-        this.raw(cv, s.asd || 'not read', rx + 4, ny + 50, rw - 8, P.text, 4);
+        gt3.section(cv, P, rx, 50, rw, h, 'Set up once');
+        ['1. Tap Try it next to Reduced.', '2. Look at Engine sound in iDrive.', '3. Not Reduced? Next value with +,', '    then try again.', '4. None of them works? Take the', '    next Car signal with +.', '5. Then Sporty and Driving mode.'].forEach((t, i) => gt3.fit(cv, t, rx + 16, 50 + 30 + 30 + i * 27, 20, rw - 32, P.text));
+        if (Object.keys(s.saved).length) gt3.button(cv, P, rx + 16, 50 + h - 48, 'Start over', () => S.forget(), 'burbleForget', true, 17);
+        gt3.txt(cv, 'VEHICLE TONE, AS THE CAR REPORTS IT', rx + 4, ny + 26, 17, P.dim);
+        this.raw(cv, s.tone, rx + 4, ny + 47, rw - 8, P.text, 4);
     }
     /** A car value as it came, broken anywhere to fit w. */
     raw(cv, s, x, y, w, c, max) {

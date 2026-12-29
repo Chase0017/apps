@@ -2,7 +2,7 @@
  "id": "apex_dme_controls",
  "title": "Apex DME Controls",
  "description": "One GT3 page on the center screen: engine map switching (MHD or BM3), the exhaust valve (OEM, open, closed) and MHD's Max Cooling. Maps switch on the fly with the engine running. No xDrive control",
- "version": "0.7.2",
+ "version": "0.7.3",
  "vendor": "custom",
  "loggingId": "OAD1",
  "iconGlyph": "DME",
@@ -29,6 +29,13 @@
    "_unproven": true,
    "_instances": "*",
    "operationIndividualizationEngineSound": "rw"
+  },
+  "de.bmw.infotainment.vehicle.VSGSwitch": {
+   "_optional": "the burble switch on the MHD and Off pages (ASD signal)",
+   "_unproven": true,
+   "_instances": "*",
+   "personalizationASD": "w",
+   "statusVehicleTone": "rs"
   },
   "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
    "_instances": "SystemFunctionsInternalTasuInst1",

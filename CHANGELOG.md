@@ -2,6 +2,15 @@
 
 Newest first. Dates are when the build was pushed.
 
+## Dec 29 2026
+
+- **Apex DME Controls 0.7.3: the Burble tab can be used, and has a second signal to try** (Chase's photos of 0.7.2, which installed: "the car doesn't answer", every button locked).
+  - **Why it was locked:** the car didn't have the Engine sound signal on offer, and the page waited for that. Now a value can be stepped and tried either way; if nobody takes it, the page shows the error.
+  - **New Car signal row.** The other candidate is the ASD signal (`VSGSwitch.personalizationASD`): the photo lists four base sounds for it, as many as iDrive's Engine sound has choices. That they belong together is a guess until tried. The Engine sound signal has a part for start-up and one for driving, each its own entry; the part not being set is sent as "no change". The page starts with whichever the car has on offer.
+  - Values run from low to high, "no change" is no longer offered as one, and the three choices start on different values.
+  - The tab also shows the car's vehicle tone status as it comes, to see whether it follows iDrive's menu.
+  - Checked on a pretend car and in the preview, **not yet on the car**.
+
 ## Dec 28 2026
 
 - **Apex DME Controls 0.7.2: installs again** (Chase's photo of the Store: `UPDATE_FAILED: generateSomeipInterfaces`, the step that sets up an app's signals). 0.7.1 didn't fix it.

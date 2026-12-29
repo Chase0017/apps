@@ -166,13 +166,15 @@ async function start() {
         if (sid === 0x2F && window.DME === 'mhd' && data.length === 2) return [0x6F].concat(data);
         return [0x7F, sid, 0x31];
       } }
-    // a stand-in Engine sound setting with made-up value names (the real ones are unknown): window.SOUND = { id (getter, 0 = write-only), refuse }
-    const SND = window.SOUND = window.SOUND || { id: 0 }, SI = 'de.bmw.powertrain.enginesound.EngineSoundConfiguration';
-    const sndEnum = { type: 'enum', items: { PRETEND_DRIVING_MODE: 1, PRETEND_SPORT: 2, PRETEND_BALANCED: 3, PRETEND_REDUCED: 4, SIGNAL_UNBEFUELLT: 15 } };
-    const sndCat = () => ({ datatypes: { O: { type: 'struct', members: [{ name: 'pretendSound', dataRef: 'E' }] }, E: sndEnum }, interfaces: { [SI]: { fields: { operationIndividualizationEngineSound: { getter: { id: SND.id }, setter: { id: 2 }, dataRef: 'O' } } },
-      'de.bmw.infotainment.vehicle.VSGSwitch': { fields: { personalizationASD: { getter: { id: 0 }, setter: { id: 2 }, dataRef: 'E' } } } } });
+    // stand-ins for the two Engine sound signals, value names from Chase's car: window.SOUND = { up (engine sound offered), refuse }
+    const SND = window.SOUND = window.SOUND || {}, SI = 'de.bmw.powertrain.enginesound.EngineSoundConfiguration', VI = 'de.bmw.infotainment.vehicle.VSGSwitch';
+    const sndCat = () => ({ datatypes: { O: { type: 'struct', members: [{ name: 'operationAdjustProminenceEngineSoundVehicleStartup', dataRef: 'E' }, { name: 'operationAdjustProminenceEngineSoundVehicle', dataRef: 'E' }] }, V: { type: 'struct', members: [{ name: 'personalisationRequestASD', dataRef: 'A' }] },
+      E: { type: 'enum', items: { AUSGEWOGEN: 2, KEINE_AENDERUNG: 6, MAXIMAL: 5, MINIMAL: 1, PROMINENT: 3, RESERVIERT_MELDET_FEHLER: 14, RESERVIERT_NICHT_VERFUEGBAR: 13, SEHR_PROMINENT: 4, SIGNAL_UNBEFUELLT: 15, SILENT: 0 } },
+      A: { type: 'enum', items: { ASD_DEAKTIVIERT: 0, GRUNDSOUND_1: 1, GRUNDSOUND_2: 2, GRUNDSOUND_3: 3, GRUNDSOUND_4: 4, KEINE_AENDERUNG: 14, SIGNAL_UNGUELTIG: 15 } } },
+      interfaces: { [SI]: { fields: { operationIndividualizationEngineSound: { getter: { id: 0 }, setter: { id: 2 }, dataRef: 'O' } } },
+        [VI]: { fields: { personalizationASD: { getter: { id: 0 }, setter: { id: 2 }, dataRef: 'V' }, statusVehicleTone: { getter: { id: 3 }, notifier: { id: 4 }, dataRef: 'V' } } } } });
     const soundFs = { readFileSync: () => { if (!window.SOUNDFILE) throw new Error('none'); return window.SOUNDFILE; }, writeFileSync: (f, s) => { window.SOUNDFILE = s; }, readFile: (f, e, cb) => cb(null, JSON.stringify(sndCat())) };
-    ctx.signals = { proxy: async () => ({ getValue: async () => SND.value }), onAvailable: async (p, fn) => fn(true),
+    ctx.signals = { proxy: async (i) => ({ i, getValue: async () => ({ pretendTone: 1 }) }), on: async () => {}, onAvailable: async (p, fn) => fn(p.i === VI || !!SND.up),
       set: async (p, f, v) => { window.SENT.push('sound ' + JSON.stringify(v)); if (SND.refuse) throw new Error('refused'); SND.value = v; } };
     const diagMod = { Diag: FakeDiag, NRC: { 0x31: 'out of range' }, hex, replyTo: () => () => true };
     const mguMod = { run(impl) { impl.start(ctx); } };

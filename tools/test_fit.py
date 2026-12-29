@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.join(ROOT, 'kit', 'tools'))
 import build  # noqa: E402
 
 SOUND = 'de.bmw.powertrain.enginesound.EngineSoundConfiguration'
+ASD = 'de.bmw.infotainment.vehicle.VSGSwitch'
 CAR = 'de.bmw.infotainment.vehicle.CDS'
 UID = '12239'
 # a stand-in for the firmware's bundle: it refuses an access with id 0, a uid the catalog doesn't know, and what the test tells it to
@@ -83,11 +84,14 @@ with tempfile.TemporaryDirectory() as d:
     c = copy.deepcopy(full); c['refuse'] = [SOUND]                                  # refused for a reason of BMW's own
     p, miss, ref = run(dme, c, d)
     assert len(p) == n - 1 and ref == {SOUND: 'generator says no to EngineSoundConfiguration'}, ref
-    # the check can't run: the signal no car has taken yet goes, so the app installs as 0.6.3 did; proven ones stay
+    c['refuse'] = [ASD]                                                             # one refused, the other stays
+    p, miss, ref = run(dme, c, d)
+    assert SOUND in p and ASD not in p and list(ref) == [ASD], ref
+    # the check can't run: the signals marked unproven go, so the app installs as 0.6.3 did; proven ones stay
     open(os.environ['OAP_APPMGMT'], 'w').write('something else')
     p, miss, ref = run(dme, full, d)
-    assert SOUND not in p and len(p) == n - 1 and 'not checked' in ref[SOUND]
-    old = copy.deepcopy(dme); del old['signals'][SOUND]
+    assert SOUND not in p and ASD not in p and len(p) == n - 2 and all('not checked' in ref[i] for i in (SOUND, ASD))
+    old = copy.deepcopy(dme); old['signals'] = {i: f for i, f in old['signals'].items() if i not in (SOUND, ASD)}
     assert p == build.manifest_for(old)['proxies']
     tel = spec_of('apex_telemetry')
     assert run(tel, full, d)[0].keys() == build.manifest_for(copy.deepcopy(tel))['proxies'].keys()
